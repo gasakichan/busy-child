@@ -803,6 +803,40 @@ const TV = (name, vps, fn) => vps.forEach(vp => T(name + '-' + vp.width + 'x' + 
   });
 
   /* ---------- 7. settings screenshot with fake camera running ---------- */
+  T('back', async (br) => {
+    // Android の もどる: アプリの固定中に PWA を とじようとして スプラッシュで かたまる のを ふせぐ（れきしに たてを おく）
+    const back = async p => { await p.evaluate(() => history.back()); await sleep(250); };
+    const homeVis = p => p.locator('#home').isVisible();
+    // ブラウザの タブ: ゲーム → もどる で ホーム。おなじ ページの まま
+    let p = await newPage(br, { width: 390, height: 844 }, { deny: true });
+    await p.evaluate(() => { window.__same = 1; });
+    await tapTile(p, LAB[0]); await sleep(300);
+    ok(!(await homeVis(p)), 'back: in game');
+    await back(p);
+    ok(await homeVis(p) && await p.evaluate(() => window.__same === 1), 'back(tab): game -> home, same page');
+    ok(await p.evaluate(() => !(history.state && history.state.ponpon)), 'back(tab): no guard left at home (back leaves normally)');
+    await holdOpen(p, 1600); await sleep(150);
+    ok(await p.locator('#setsheet').isVisible(), 'back(tab): settings open');
+    await back(p);
+    ok(await p.locator('#setsheet').isHidden() && await homeVis(p), 'back(tab): closes settings');
+    ok(p.errs.length === 0, 'back(tab): no console errors ' + p.errs.join(' | '));
+    await p.context().close();
+    // ホーム画面の アプリ（standalone）: ホームでも もどるで でていかない。なんかい おしても
+    p = await newPage(br, { width: 390, height: 844 }, { deny: true, init: `(function(){ const mm = window.matchMedia.bind(window); window.matchMedia = q => /display-mode: standalone/.test(q) ? { matches: true, media: q, addEventListener(){}, removeEventListener(){}, addListener(){}, removeListener(){} } : mm(q); })();` });
+    await p.evaluate(() => { window.__same = 1; });
+    await p.mouse.click(195, 40); await sleep(100);
+    ok(await p.evaluate(() => !!(history.state && history.state.ponpon)), 'back(app): guard after first tap');
+    for (let i = 0; i < 3; i++) await back(p);
+    ok(await homeVis(p) && await p.evaluate(() => window.__same === 1 && !!(history.state && history.state.ponpon)), 'back(app): 3 backs at home stay in app');
+    await tapTile(p, LAB[1]); await sleep(300);
+    await back(p);
+    ok(await homeVis(p) && await p.evaluate(() => window.__same === 1), 'back(app): game -> home');
+    await back(p); await back(p);
+    ok(await homeVis(p) && await p.evaluate(() => window.__same === 1), 'back(app): still home after more backs');
+    ok(await p.evaluate(() => history.length) < 20, 'back(app): history does not pile up');
+    ok(p.errs.length === 0, 'back(app): no console errors ' + p.errs.join(' | '));
+  });
+
   T('settings-cam', async (br) => {
     const p = await newPage(br, { width: 390, height: 844 });
     await holdOpen(p, 1600); await sleep(200);
