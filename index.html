@@ -11992,10 +11992,40 @@
     setBtn.hidden = !!name;
     if (!name) $('#clear').hidden = true;
     statEnter(name);
-    if (name) { games[name].el.hidden = false; games[name].enter(); }
+    if (name) { games[name].el.hidden = false; games[name].enter(); bkArm(); }
     else homeShow();
   }
   homeBtn.addEventListener('click', function () { audio(); go(null); tone(520, 0.12, 'triangle', 0.1); });
+
+  /* もどるボタン（Android）: れきしが ないと ホーム画面の アプリは じぶんを とじようとする。アプリの固定（画面の固定）中は
+     とじられないので、ページだけ こわされて スプラッシュの まま かたまる。→ れきしに「たて」（{ponpon:n}）を 1 つ おいて、
+     もどるは アプリの なかで うける（ゲーム → ホーム、せってい・ゲートは とじる、ホームでは なにも しない）。
+     Chrome は ユーザー操作なしの pushState を もどるで とばすので、タップ（pointerdown）の ときに おきなおす。
+     ブラウザの タブでは ゲーム・せっていの あいだだけ（ホームでの もどるは ふつうに まえの ページへ）。 */
+  var bkApp = false, bkN = 0, bkGest = false;
+  try {
+    bkApp = !!navigator.standalone || ['standalone', 'fullscreen', 'minimal-ui'].some(function (m) { return window.matchMedia && matchMedia('(display-mode: ' + m + ')').matches; });
+    bkN = (history.state && history.state.ponpon) || 0;
+  } catch (e) {}
+  function bkNeed() { return bkApp || !!cur || setOpen || !gateEl.hidden; }
+  function bkPush(gest) {
+    try { history.pushState({ ponpon: bkN + 1 }, ''); bkN++; bkGest = gest; } catch (e) {}
+  }
+  function bkArm() {
+    if (!bkNeed()) return;
+    var on = false; try { on = !!(history.state && history.state.ponpon); } catch (e) {}
+    if (!on || !bkGest) bkPush(true);
+  }
+  document.addEventListener('pointerdown', bkArm, true);
+  window.addEventListener('popstate', function () {
+    var n = 0; try { n = (history.state && history.state.ponpon) || 0; } catch (e) {}
+    if (n > bkN) { bkN = n; return; }  /* まえへ すすんだ */
+    bkN = n;
+    if (!gateEl.hidden) gateClose();
+    else if (setOpen) closeSettings();
+    else if (cur) { go(null); tone(520, 0.12, 'triangle', 0.1); }
+    if (!n && bkNeed()) bkPush(false);
+  });
 
   /* 回転まわり: iOS は回転のあとにスクロール／ズームが残ったり、サイズが遅れて確定する。リセットしつつ何度かやり直す（全体で共有のタイマー） */
   function vpReset() {
