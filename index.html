@@ -595,6 +595,11 @@
   .kru-card.full .kru-dot { width: calc(var(--cw) * .27); height: calc(var(--cw) * .27); font-size: calc(var(--cw) * .18); }
   .kru-w { writing-mode: vertical-rl; font-weight: 800; color: #5b3a29; line-height: 1; white-space: pre; font-size: min(calc(var(--cw) * .19), calc((var(--ch) * .9 - var(--cw) * .36) / var(--n, 3))); }
   .kru-w i, .kru-bw i { font-style: normal; }
+  .kru-w .kru-dot.in, .kru-bw .kru-dot.in, .kru-bin.full .kru-bw .kru-dot.in, .kru-card.full .kru-w .kru-dot.in { display: inline-flex; width: 1.4em; height: 1.4em; font-size: .78em; vertical-align: middle; }
+  .kru-w .kru-dot.in { margin: .12em 0; }
+  .kru-hd.in { width: calc(var(--cw) * .27); }
+  .kru-hd.in .kru-w { font-size: min(calc(var(--cw) * .15), calc(var(--ch) * .86 / var(--n, 3))); }
+  .kru-bw .kru-dot.in { margin: 0 .1em; }
   .kru-bub { position: absolute; display: flex; align-items: center; justify-content: center; padding: 0; border: 4px solid #5b3a29; border-radius: 26px; background: #fff; box-shadow: 0 5px 0 rgba(120,80,45,.25); -webkit-tap-highlight-color: transparent; touch-action: none; }
   .kru-bub::after { content: ''; position: absolute; width: 18px; height: 18px; background: #fff; border: 4px solid #5b3a29; border-left: 0; border-bottom: 0; right: -13px; top: calc(50% - 9px); transform: rotate(45deg); border-radius: 0 5px 0 0; }
   #stage-karuta.land .kru-bub::after { right: auto; left: calc(50% - 9px); top: auto; bottom: -13px; transform: rotate(135deg); }
@@ -11613,10 +11618,12 @@
       kruAnim(e, [{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 320, delay: i * 140, easing: 'ease-out', fill: 'both' });
     });
   }
-  function kruWordSpans(parent, word, ch, col, skipFirst) {
+  /* inDot: あたまで ない もじ（ほんを よむ の を・ぱん の ん）は ことばの なかの その もじを いろまるに する */
+  function kruWordSpans(parent, word, ch, col, skipFirst, inDot) {
     var k = word.indexOf(ch), i;
     for (i = skipFirst ? 1 : 0; i < word.length; i++) {
-      if (i === k) { var s = document.createElement('i'); s.textContent = word.charAt(i); s.style.color = col; parent.appendChild(s); }
+      if (i === k && inDot) { var d = kruDot(ch); d.className += ' in'; parent.appendChild(d); }
+      else if (i === k) { var s = document.createElement('i'); s.textContent = word.charAt(i); s.style.color = col; parent.appendChild(s); }
       else parent.appendChild(document.createTextNode(word.charAt(i)));
     }
   }
@@ -11624,12 +11631,13 @@
   function kruShowBub(id) {
     kruBin.innerHTML = ''; kruBin.className = 'kru-bin' + (kru.full ? ' full' : '');
     if (!id) return;
-    kruBin.appendChild(kruDot(id));
+    var bh0 = KRU_BY[id].word.charAt(0) === id;
+    if (!kru.full || bh0) kruBin.appendChild(kruDot(id));
     if (kru.full) {
       var b = KRU_BY[id], w = document.createElement('span'), n = b.word.length;
-      w.className = 'kru-bw'; kruWordSpans(w, b.word, id, kruCol(id), false);
+      w.className = 'kru-bw'; kruWordSpans(w, b.word, id, kruCol(id), false, !bh0);
       var bw = kru.geo ? kru.geo.bw : 100, lines = n > 4 ? 2 : 1;
-      w.style.fontSize = Math.max(14, Math.min(bw * 0.24, (bw - 20) / Math.ceil(n / lines))) + 'px';
+      w.style.fontSize = Math.max(14, Math.min(bw * (bh0 ? 0.24 : 0.36), (bw - 20) / (Math.ceil(n / lines) + (bh0 ? 0 : 0.4)))) + 'px';
       kruBin.appendChild(w);
     }
   }
@@ -11640,11 +11648,12 @@
     var pic = document.createElement('span'); pic.className = 'kru-pic';
     if (b.img) { var im = document.createElement('img'); im.src = b.img; im.alt = ''; im.draggable = false; pic.appendChild(im); } else pic.textContent = b.emo;
     el.appendChild(pic);
-    var hd = document.createElement('span'); hd.className = 'kru-hd'; hd.appendChild(kruDot(id));
+    var hd = document.createElement('span'), head = b.word.charAt(0) === id; hd.className = 'kru-hd' + (kru.full && !head ? ' in' : '');
+    if (!kru.full || head) hd.appendChild(kruDot(id));
     if (kru.full) {
-      var w = document.createElement('span'), head = b.word.charAt(0) === id;
-      w.className = 'kru-w'; kruWordSpans(w, b.word, id, kruCol(id), head);
-      if (w.textContent.length) { w.style.setProperty('--n', w.textContent.length); hd.appendChild(w); }
+      var w = document.createElement('span');
+      w.className = 'kru-w'; kruWordSpans(w, b.word, id, kruCol(id), head, !head);
+      if (w.textContent.length) { w.style.setProperty('--n', w.textContent.length + (head ? 0 : 0.6)); hd.appendChild(w); }
     }
     el.appendChild(hd);
     return el;

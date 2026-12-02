@@ -4432,23 +4432,23 @@ TV('karuta', [{ width: 390, height: 844 }, { width: 568, height: 320 }, { width:
 TV('karuta-full', [{ width: 568, height: 320 }, { width: 390, height: 844 }], async (br, vp) => {
   const W = vp.width + 'x' + vp.height, tag = 'karuta-full ' + W;
   const rest = KRU46.filter(c => !['を', 'そ', 'ん', 'ま', 'あ', 'け'].includes(c));
-  const p = await newPage(br, vp, { deny: true, init: kruInit({ karutaFull: true }, { v: 1, deck: rest, slots: ['を', 'そ', 'ん', 'ま', 'あ', 'け'], cur: 'あ', taken: 0, order: 'aiueo' }) }); KP = p;
+  const p = await newPage(br, vp, { deny: true, init: kruInit({ karutaFull: true }, { v: 1, deck: rest, slots: ['を', 'そ', 'ん', 'ま', 'あ', 'け'], cur: 'ん', taken: 0, order: 'aiueo' }) }); KP = p;
   await kruOpen(p);
   ok(await kruUntil(async () => (await kruT()).phase === 'read', 3000), tag + ': resumes the saved game (no dealing)');
   const t = await kruT();
-  ok(t.full === true && t.slots.join('') === 'をそんまあけ' && t.cur === 'あ' && t.deck === 40, tag + ': ぜんぶ mode, saved layout kept ' + t.slots.join(''));
+  ok(t.full === true && t.slots.join('') === 'をそんまあけ' && t.cur === 'ん' && t.deck === 40, tag + ': ぜんぶ mode, saved layout kept ' + t.slots.join(''));
   const info = await p.evaluate(() => [...document.querySelectorAll('.kru-card')].map(c => {
-    const r = c.getBoundingClientRect(), w = c.querySelector('.kru-w'), d = c.querySelector('.kru-dot'), q = w ? w.getBoundingClientRect() : null, dq = d.getBoundingClientRect(), im = c.querySelector('.kru-pic img');
-    return { id: c.getAttribute('data-id'), txt: w ? w.textContent : '', i: w ? [...w.querySelectorAll('i')].map(x => x.textContent).join('') : '', vert: w ? getComputedStyle(w).writingMode : '', fs: w ? parseFloat(getComputedStyle(w).fontSize) : 0,
+    const r = c.getBoundingClientRect(), w = c.querySelector('.kru-w'), d = c.querySelector('.kru-hd > .kru-dot'), q = w ? w.getBoundingClientRect() : null, dq = d ? d.getBoundingClientRect() : { bottom: r.top }, im = c.querySelector('.kru-pic img');
+    return { id: c.getAttribute('data-id'), txt: w ? w.textContent : '', i: w ? [...w.querySelectorAll('i')].map(x => x.textContent).join('') : '', ind: w ? [...w.querySelectorAll('.kru-dot.in')].map(x => x.textContent).join('') : '', top: !!d, vert: w ? getComputedStyle(w).writingMode : '', fs: w ? parseFloat(getComputedStyle(w).fontSize) : 0,
       inside: !q || (q.left >= r.left && q.right <= r.right + 0.5 && q.top >= dq.bottom - 1 && q.bottom <= r.bottom), img: im ? im.naturalWidth : -1, pr: c.querySelector('.kru-pic').getBoundingClientRect().right <= (q ? q.left + 1 : r.right) };
   }));
   const by = id => info.find(x => x.id === id);
   ok(by('あ').txt === 'り' && by('そ').txt === 'ふとくりーむ' && by('け').txt === 'ーき', tag + ': head letter in the circle, the rest of the word written under it');
-  ok(by('を').txt === 'ほんを よむ' && by('を').i === 'を' && by('ん').txt === 'ぱん' && by('ん').i === 'ん', tag + ': を / ん show the whole word with just that letter colored');
+  ok(by('を').txt === 'ほんを よむ' && by('を').ind === 'を' && by('ん').txt === 'ぱん' && by('ん').ind === 'ん' && !by('を').top && !by('ん').top && by('あ').top, tag + ': を / ん circle the letter where it appears in the word (no circle at the top-right)');
   ok(info.filter(x => x.txt).every(x => x.vert === 'vertical-rl' && x.inside && x.fs >= 10), tag + ': words are vertical, inside the card, below the circle (font >= 10px; min ' + Math.min.apply(null, info.filter(x => x.txt).map(x => Math.round(x.fs))) + ')');
-  ok(info.every(x => x.pr), tag + ': pictures do not run under the word column');
+  ok(info.every(x => x.pr), tag + ': pictures do not run under the word column ' + JSON.stringify(info.filter(x => !x.pr).map(x => x.id)));
   ok(by('ま').img > 0, tag + ': ま uses the picture file');
-  ok(await p.evaluate(() => { const b = document.querySelector('#kru-bin'), w = b.querySelector('.kru-bw'); return !!w && w.textContent === 'あり' && b.querySelector('.kru-dot').textContent === 'あ' && b.scrollHeight <= b.clientHeight + 1 && b.scrollWidth <= b.clientWidth + 1; }), tag + ': bubble shows the circle and the word');
+  ok(await p.evaluate(() => { const b = document.querySelector('#kru-bin'), w = b.querySelector('.kru-bw'); return !!w && w.textContent === 'ぱん' && !b.querySelector(':scope > .kru-dot') && w.querySelector('.kru-dot.in').textContent === 'ん' && b.scrollHeight <= b.clientHeight + 1 && b.scrollWidth <= b.clientWidth + 1; }), tag + ': bubble shows the word with ん circled in place');
   const g = await kruGeo(p);
   ok(g.allIn && !g.ov && !g.homeOvl && !g.hs, tag + ': layout ok');
   await p.screenshot({ path: SP + '/karuta-' + W + '-full.png' });
