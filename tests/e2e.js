@@ -3509,6 +3509,48 @@ const TV = (name, vps, fn) => vps.forEach(vp => T(name + '-' + vp.width + 'x' + 
     await p.context().close();
   });
 
+  T('henshin-flip-rapid', async (br) => {
+    /* ほんものの スマホに にせる: カメラは いちどに ひとつ。とりに いく あいだ（150ms）と とめて すぐ（120ms）は NotReadableError */
+    const p = await newPage(br, { width: 390, height: 844 });
+    const until = async (f, ms) => { const t0 = Date.now(); for (;;) { const r = await f(); if (r) return r; if (Date.now() - t0 > ms) return false; await sleep(40); } };
+    const T = () => p.evaluate(() => window.__hs._t());
+    await p.evaluate(() => {
+      const md = navigator.mediaDevices, g = md.getUserMedia.bind(md);
+      window.__busy = 0; window.__stopAt = -1e9; window.__fails = 0; window.__streams = [];
+      md.enumerateDevices = () => Promise.resolve([{ kind: 'videoinput' }, { kind: 'videoinput' }]);
+      md.getUserMedia = c => {
+        const live = window.__streams.some(s => s.getTracks().some(t => t.readyState === 'live'));
+        if (window.__busy || live || performance.now() - window.__stopAt < 120) { window.__fails++; return Promise.reject(new DOMException('busy', 'NotReadableError')); }
+        window.__busy++;
+        return new Promise(r => setTimeout(r, 150)).then(() => g(c)).then(s => {
+          window.__busy--; window.__streams.push(s);
+          s.getTracks().forEach(t => { const st = t.stop.bind(t); t.stop = () => { window.__stopAt = performance.now(); st(); }; });
+          return s;
+        }, e => { window.__busy--; throw e; });
+      };
+    });
+    await tapTile(p, 'へんしん');
+    ok(await until(async () => (await T()).cam, 3000), 'henshin-flip-rapid: camera starts');
+    await until(async () => (await T()).flip, 2000);
+    for (const [n, want] of [[7, 'environment'], [5, 'user']]) {
+      for (let i = 0; i < n; i++) { await p.locator('#hs-flip').dispatchEvent('click'); await sleep(35); }
+      const okd = await until(async () => { const t = await T(); return t.cam && t.facing === want; }, 5000);
+      const t = await T();
+      ok(okd && !t.noCam && await p.locator('#hs-msg').isHidden() && await p.locator('#hs-bar').isVisible(), 'henshin-flip-rapid: ' + n + ' fast taps → camera keeps working, ends on ' + want + ' ' + JSON.stringify({ cam: t.cam, facing: t.facing, noCam: t.noCam, fails: await p.evaluate(() => window.__fails) }));
+      ok((await p.locator('#hs-flip .lab').textContent()) === (want === 'user' ? 'うしろ' : 'まえ') && t.mir === (want === 'user' ? 1 : 0), 'henshin-flip-rapid: label and mirror match the camera');
+      ok((await p.evaluate(() => window.__streams.filter(s => s.getTracks().some(t => t.readyState === 'live')).length)) === 1, 'henshin-flip-rapid: exactly one live stream');
+      await sleep(300);
+    }
+    /* いちど つかめなくても やりなおす */
+    await p.evaluate(() => { window.__stopAt = performance.now() + 400; });
+    await p.locator('#hs-flip').dispatchEvent('click');
+    ok(await until(async () => { const t = await T(); return t.cam && t.facing === 'environment'; }, 5000) && !(await T()).noCam, 'henshin-flip-rapid: busy camera → retried, no おやすみ');
+    await p.click('#homebtn'); await sleep(400);
+    ok((await p.evaluate(() => window.__streams.every(s => s.getTracks().every(t => t.readyState === 'ended')))) && (await T()).tracks === 0, 'henshin-flip-rapid: leave() stops every stream');
+    ok(p.errs.length === 0, 'henshin-flip-rapid: no console errors ' + p.errs.join(' | '));
+    await p.context().close();
+  });
+
   T('henshin-nocam', async (br) => {
     const vp = { width: 360, height: 740 };
     for (const mode of ['denied', 'off']) {
@@ -4306,7 +4348,7 @@ T('horu', async br => { for (const vp of [{ width: 390, height: 844 }, { width: 
 })(vp); });
 /* ---------- 実行 ---------- */
 // 重いブロックから先に始める（ブロックを足したら測って足す）
-const WEIGHT = { mix: 75, tsumiki: 80, horu: 70, 'kao-390x844': 12, 'kao-360x740': 12, 'kao-740x360': 12, 'kao-568x320': 12, 'henshin-real': 35, 'henshin-390x844': 60, 'henshin-360x740': 60, 'henshin-568x320': 60, 'henshin-740x360': 60, 'dokoka-390x844': 24, 'dokoka-360x740': 24, 'dokoka-740x360': 24, 'dokoka-568x320': 24, 'kaeru-390x844': 22, 'kaeru-360x740': 22, 'kaeru-740x360': 22, 'kaeru-568x320': 22, 'hami-390x844': 25, 'hami-360x740': 25, 'hami-740x360': 25, 'hami-568x320': 25, 'kiru-390x844': 60, 'kiru-360x740': 30, 'kiru-740x360': 30, 'suna-390x844': 45, 'suna-360x740': 45, 'suna-740x360': 40, nami: 20, 'neko-390x844': 24, 'neko-360x740': 24, 'neko-740x360': 24, 'pinball-390x844': 20, 'pinball-360x740': 20, 'pinball-740x360': 20, 'piano-390x844': 17, 'piano-360x740': 17, 'piano-740x360': 17, 'drive-390x844': 53, 'drive-360x740': 53, 'drive-740x360': 53, 'stats-leave': 34, clock: 34, 'home-390x844': 27, 'home-360x740': 27, 'home-1024x768': 27, yubi: 26,
+const WEIGHT = { mix: 75, tsumiki: 80, horu: 70, 'kao-390x844': 12, 'kao-360x740': 12, 'kao-740x360': 12, 'kao-568x320': 12, 'henshin-real': 35, 'henshin-flip-rapid': 10, 'henshin-390x844': 60, 'henshin-360x740': 60, 'henshin-568x320': 60, 'henshin-740x360': 60, 'dokoka-390x844': 24, 'dokoka-360x740': 24, 'dokoka-740x360': 24, 'dokoka-568x320': 24, 'kaeru-390x844': 22, 'kaeru-360x740': 22, 'kaeru-740x360': 22, 'kaeru-568x320': 22, 'hami-390x844': 25, 'hami-360x740': 25, 'hami-740x360': 25, 'hami-568x320': 25, 'kiru-390x844': 60, 'kiru-360x740': 30, 'kiru-740x360': 30, 'suna-390x844': 45, 'suna-360x740': 45, 'suna-740x360': 40, nami: 20, 'neko-390x844': 24, 'neko-360x740': 24, 'neko-740x360': 24, 'pinball-390x844': 20, 'pinball-360x740': 20, 'pinball-740x360': 20, 'piano-390x844': 17, 'piano-360x740': 17, 'piano-740x360': 17, 'drive-390x844': 53, 'drive-360x740': 53, 'drive-740x360': 53, 'stats-leave': 34, clock: 34, 'home-390x844': 27, 'home-360x740': 27, 'home-1024x768': 27, yubi: 26,
   'rotation-1': 21, 'rotation-2': 20, 'rotation-3': 18, 'koro-corners-0.12': 21, 'koro-corners-0.3': 16, 'stats-count': 19, 'animals-360x740': 19, 'animals-1024x768': 19,
   'voice-auto': 14, 'voice-all': 35, 'shoppay-1180x820': 12,  sticker: 16, 'stats-save': 14, settings: 13, 'koro-sensor': 12, sayen: 11, 'koro-sens': 11 };  // 概算秒。未登録は小さいブロック
 const wt = n => WEIGHT[n] !== undefined ? WEIGHT[n] : 8;
