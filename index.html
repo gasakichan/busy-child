@@ -9762,7 +9762,7 @@
   var hsMsg = $('#hs-msg'), hsPrep = $('#hs-prep'), hsBar = $('#hs-bar'), hsFlipEl = $('#hs-flip'), hsRandEl = $('#hs-rand'), hsPickEl = $('#hs-pick'), hsShEl = $('#hs-sheet'), hsList = $('#hs-list'), hsCloseEl = $('#hs-close');
   var hs = {
     on: false, gen: 0, stream: null, raf: 0, last: 0, t0: 0, frames: 0, noCam: false, camOk: false,
-    facing: 'user', mir: 1, mode: 0, cur: 0, sheet: false, hat: 0, omen: 0, omenRect: null, omenImgs: null, strT0: 0, hatT0: 0, str: 0, vis: 0, eff: 0,
+    facing: 'user', want: 'user', camBusy: false, mir: 1, mode: 0, cur: 0, sheet: false, hat: 0, omen: 0, omenRect: null, omenImgs: null, strT0: 0, hatT0: 0, str: 0, vis: 0, eff: 0,
     cw: 0, ch: 0, gl: null, c2: null, glLost: false, prog: null, U: null, tex: null, texW: 0, texH: 0, vidOk: false,
     P: null, T: null, hasFace: false, miss: 0, fake: null,
     lmObj: null, lmState: 0, detAt: 0, detInt: 66, vt: -1,
@@ -10376,45 +10376,61 @@
     hsGlCv.hidden = true; hsOv.hidden = true; hsBar.hidden = true; hsSheetSet(false); hsFlipEl.hidden = true; hsPrep.hidden = true;
     hsMsg.textContent = S.camOn ? 'カメラが おやすみ だよ' : 'カメラは おやすみ だよ'; hsMsg.hidden = false;
   }
-  function hsCamStart() {
+  /* カメラの とりなおし。いちどに ひとつだけ（hs.camBusy）。れんだ されたら hs.want だけ かえて、いまの とりなおしが おわってから その むきへ。
+     カメラが まだ はなされて いない（NotReadableError など）ときは すこし まって やりなおす。むきが ない ときは まえへ、ゆるされない ときだけ おやすみ */
+  function hsCamStart(tries) {
+    tries = tries || 0;
     hsCamStop();
-    if (!S.camOn) { hsNoCam(); return; }
-    var gen = hs.gen, pr;
+    if (!S.camOn) { hs.camBusy = false; hsNoCam(); return; }
+    var gen = hs.gen, pr, md = navigator.mediaDevices, facing = hs.facing;
+    hs.camBusy = true;
     try {
-      var md = navigator.mediaDevices;
-      if (!md || !md.getUserMedia) { hsNoCam(); return; }
-      pr = md.getUserMedia({ video: { facingMode: hs.facing, width: 640, height: 480 }, audio: false });
-    } catch (e) { hsNoCam(); return; }
-    pr.then(null, function (err) {
-      if (hs.facing !== 'environment' || gen !== hs.gen || !hs.on) throw err;
-      hs.facing = 'user';   /* うしろが ないとき: だまって まえに もどす */
-      return md.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 }, audio: false });
-    }).then(function (stream) {
-      if (gen !== hs.gen || !hs.on) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} return; }
+      if (!md || !md.getUserMedia) { hs.camBusy = false; hsNoCam(); return; }
+      pr = md.getUserMedia({ video: { facingMode: facing, width: 640, height: 480 }, audio: false });
+    } catch (e) { pr = Promise.reject(e); }
+    pr.then(function (stream) {
+      var drop = function () { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} };
+      if (gen !== hs.gen || !hs.on) { drop(); return; }
+      if (hs.want !== facing) { drop(); hs.facing = hs.want; hsCamStart(); return; }   /* とちゅうで また おされた */
+      hs.camBusy = false;
       hs.stream = stream; hsVideo.muted = true; hsVideo.srcObject = stream;
       try { var pp = hsVideo.play(); if (pp && pp.catch) pp.catch(function () {}); } catch (e) {}
-      hs.mir = hs.facing === 'user' ? 1 : 0; hsFlipLab();
+      hs.mir = facing === 'user' ? 1 : 0; hsFlipLab();
       hs.camOk = true; hsLoadLM(); hsPrepUpd();
       try {
-        navigator.mediaDevices.enumerateDevices().then(function (ds) {
+        md.enumerateDevices().then(function (ds) {
           if (gen !== hs.gen || !hs.on) return;
           hsFlipEl.hidden = !(ds.filter(function (d) { return d.kind === 'videoinput'; }).length >= 2);
         }, function () {});
       } catch (e) {}
-    }).then(null, function () { if (gen === hs.gen) hsNoCam(); });
+    }, function (err) {
+      if (gen !== hs.gen || !hs.on) return;
+      var name = err && err.name;
+      if (name === 'NotAllowedError' || name === 'SecurityError') { hs.camBusy = false; hsNoCam(); return; }
+      if (hs.want !== facing) { hs.facing = hs.want; hsCamStart(); return; }
+      var gone = name === 'NotFoundError' || name === 'OverconstrainedError';
+      if (!gone && tries < 4) {   /* まえの カメラが まだ つかまれて いる: まって もういちど */
+        setTimeout(function () { if (gen === hs.gen && hs.on) { hs.facing = hs.want; hsCamStart(hs.want === facing ? tries + 1 : 0); } }, 200 + 250 * tries);
+        return;
+      }
+      if (facing === 'environment') { hs.facing = hs.want = 'user'; hsFlipLab(); hsCamStart(); return; }   /* うしろが ないとき: だまって まえに もどす */
+      hs.camBusy = false; hsNoCam();
+    });
   }
   function hsFlipLab() {
-    var back = hs.facing === 'user';   /* おした さきの カメラ */
+    var back = hs.want === 'user';   /* おした さきの カメラ */
     hsFlipEl.querySelector('.lab').textContent = back ? 'うしろ' : 'まえ';
     hsFlipEl.setAttribute('aria-label', back ? 'うしろの かめらに する' : 'まえの かめらに する');
   }
   function hsFlip() {
     if (hs.noCam) return;
-    hs.facing = hs.facing === 'user' ? 'environment' : 'user';
+    hs.want = hs.want === 'user' ? 'environment' : 'user';
     hs.hasFace = false; hs.vis = 0; hs.eff = 0; hs.vl = 0;
-    var w = hs.facing === 'user' ? 'まえの かめら' : 'うしろの かめら';
+    var w = hs.want === 'user' ? 'まえの かめら' : 'うしろの かめら';
     tone(520, 0.14, 'triangle', 0.12); say(w); hsWord(w);
-    hsFlipLab(); hsCamStart();
+    hsFlipLab();
+    if (hs.camBusy) return;   /* とりなおし ちゅう: おわったら hs.want の ほうへ */
+    hs.facing = hs.want; hsCamStart();
   }
   (function () {
     HS_ITEMS.forEach(function (it, i) {
@@ -10435,7 +10451,7 @@
       hs.on = true; hs.noCam = false; hs.t0 = performance.now(); hs.last = hs.t0; hs.frames = 0; hs.detAt = 0; hs.reactAt = -1e9; hs.mouthOpen = false; hs.parts = [];
       if (hs.lmState === 3) hs.lmState = 0;
       hsMsg.hidden = true; hsGlCv.hidden = false; hsOv.hidden = false; hsBar.hidden = false; hsPrep.hidden = true;
-      hs.facing = 'user'; hs.mir = 1; hsFlipEl.hidden = true; hsFlipLab();
+      hs.facing = hs.want = 'user'; hs.camBusy = false; hs.mir = 1; hsFlipEl.hidden = true; hsFlipLab();
       hsLoadOmen(); hsInitGL(); hs.P = null; hsSize();
       hs.hat = 0; hs.omen = 0; hsChoose(0, true); hs.str = 0; hs.vis = 0; hs.eff = 0; hsSheetSet(false); hsList.scrollTop = 0; hsList.scrollLeft = 0;
       hsStage.addEventListener('pointerdown', hsDown);
