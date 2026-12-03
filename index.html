@@ -581,7 +581,7 @@
   .ka-btn.again .ka-bl { font-size: 17px; }
   /* カルタ */
   #stage-karuta { background: linear-gradient(170deg, #FFF3D6 0%, #FFE3EE 55%, #E7F0FF 100%); --ink: #5b3a29; }
-  .kru-table { position: absolute; box-sizing: border-box; border: 6px solid #D8A468; border-radius: 26px; background: radial-gradient(circle at 30% 20%, #B4E3C6, #8FCBA6); box-shadow: 0 6px 0 #B17F45, inset 0 4px 12px rgba(40,90,60,.25); touch-action: none; }
+  .kru-table { position: absolute; box-sizing: border-box; z-index: 2; border: 6px solid #D8A468; border-radius: 26px; background: radial-gradient(circle at 30% 20%, #B4E3C6, #8FCBA6); box-shadow: 0 6px 0 #B17F45, inset 0 4px 12px rgba(40,90,60,.25); touch-action: none; }
   .kru-cards { position: absolute; inset: 0; }
   .kru-card { position: absolute; display: block; padding: 0; margin: 0; border: 0; border-radius: calc(var(--cw) * .1); background: #FFF6DD; color: #5b3a29; font: inherit; -webkit-tap-highlight-color: transparent; touch-action: none; transform: rotate(var(--rot, 0deg)); box-shadow: inset 0 0 0 3px #F2E1B3, 1px 1px 0 #DCC48E, 2px 2px 0 #CDB172, 3px 3px 0 #B99A5E, 3px 10px 14px rgba(70,45,20,.3); }
   .kru-card.glow { animation: kruGlow 1.1s ease-in-out infinite alternate; z-index: 2; }
@@ -593,13 +593,15 @@
   .kru-hd { position: absolute; top: calc(var(--cw) * .06); right: calc(var(--cw) * .06); display: flex; flex-direction: column; align-items: center; gap: calc(var(--cw) * .03); pointer-events: none; }
   .kru-dot { display: flex; align-items: center; justify-content: center; flex: none; border-radius: 50%; color: #fff; font-weight: 900; line-height: 1; text-shadow: 0 1px 2px rgba(60,30,10,.4); box-shadow: inset 0 -3px 0 rgba(0,0,0,.14); width: calc(var(--cw) * .3); height: calc(var(--cw) * .3); font-size: calc(var(--cw) * .2); }
   .kru-card.full .kru-dot { width: calc(var(--cw) * .27); height: calc(var(--cw) * .27); font-size: calc(var(--cw) * .18); }
-  .kru-w { writing-mode: vertical-rl; font-weight: 800; color: #5b3a29; line-height: 1; white-space: pre; font-size: min(calc(var(--cw) * .19), calc((var(--ch) * .9 - var(--cw) * .36) / var(--n, 3))); }
+  /* たてがき: iOS Safari では vertical-rl の れつが よこに ずれるので、1 もじずつ 1em の はこ（ー・っ の むきの ため はこの なかだけ vertical-rl）を たてに つみ、まんなかに そろえる */
+  .kru-w { display: flex; flex-direction: column; align-items: center; font-weight: 800; color: #5b3a29; line-height: 1; font-size: min(calc(var(--cw) * .19), calc((var(--ch) * .9 - var(--cw) * .36) / var(--n, 3))); }
   .kru-w i, .kru-bw i { font-style: normal; }
+  .kru-c { display: block; flex: none; width: 1em; height: 1em; line-height: 1; writing-mode: vertical-rl; text-align: center; overflow: visible; }
+  .kru-c.sp { height: .4em; }
   .kru-w .kru-dot.in, .kru-bw .kru-dot.in, .kru-bin.full .kru-bw .kru-dot.in, .kru-card.full .kru-w .kru-dot.in { display: inline-flex; width: 1.4em; height: 1.4em; font-size: .78em; vertical-align: middle; }
   .kru-w .kru-dot.in { margin: .12em 0; }
   .kru-card.full .kru-w .kru-dot.in { width: calc(var(--cw) * .27); height: calc(var(--cw) * .27); font-size: calc(var(--cw) * .18); }   /* あたまの まると おなじ おおきさ */
   .kru-bin.full .kru-bw .kru-dot.in { width: calc(var(--bw) * .46); height: calc(var(--bw) * .46); font-size: calc(var(--bw) * .3); }
-  .kru-hd.in .kru-w { display: flex; align-items: center; }   /* たてがきの なかの まるを もじの れつの まんなかに */
   .kru-hd.in { width: calc(var(--cw) * .27); }
   .kru-card.full.inw .kru-pic { right: calc(var(--cw) * .36); }
   .kru-hd.in .kru-w { font-size: min(calc(var(--cw) * .17), calc((var(--ch) * .86 - var(--cw) * .32) / var(--n, 3))); }
@@ -626,9 +628,9 @@
   #kru-svg[data-face="read"][data-m="0"] .m-b { display: inline; }
   #kru-svg[data-face="happy"] .m-big { display: inline; }
   #kru-svg[data-face="no"] .m-small { display: inline; }
-  .kru-score { position: absolute; display: flex; align-items: baseline; justify-content: center; gap: 1px; box-sizing: border-box; border: 3px solid #E2B77A; border-radius: 18px; background: #fff; color: #5b3a29; font-weight: 800; box-shadow: 0 4px 0 rgba(120,80,45,.2); }
-  .kru-score b { font-size: 1.15em; }
-  .kru-score span { font-size: .8em; opacity: .75; }
+  .kru-score { position: absolute; display: flex; align-items: baseline; justify-content: center; gap: 1px; box-sizing: border-box; color: #5b3a29; font-weight: 800; white-space: nowrap; }
+  .kru-score b { font-size: 1.35em; }
+  .kru-score span { font-size: .58em; opacity: .8; }
   .kru-deck { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
   .kru-stack { position: relative; width: calc(var(--cw) * 1.15); height: calc(var(--ch) * 1.15); flex: none; }
   .kru-stack i { position: absolute; inset: 0; border-radius: calc(var(--cw) * .12); background: radial-gradient(circle at 50% 50%, #FFFFFF 0 7%, transparent 8%) 0 0 / 22% 16%, linear-gradient(135deg, #FFB6CF, #FF8FB5); box-shadow: inset 0 0 0 5px #FFF1F6, 2px 2px 0 #D9608D, 3px 5px 8px rgba(70,45,20,.3); }
@@ -1990,7 +1992,7 @@
         </g>
       </svg>
     </button>
-    <div class="kru-score" id="kru-score" role="status" aria-label="とった かず"><b id="kru-n">0</b><span>/46</span></div>
+    <div class="kru-score" id="kru-score" role="status" aria-label="とった かず"><b id="kru-n">0</b><span>/46まい</span></div>
     <div class="kru-table" id="kru-table">
       <div class="kru-cards" id="kru-cards"></div>
       <div class="kru-deck" id="kru-deck" hidden><div class="kru-stack" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><button class="kru-play" id="kru-play" type="button" aria-label="あそぶ"><span class="ico">▶</span><span class="lab">あそぶ</span></button></div>
@@ -11633,13 +11635,24 @@
       else parent.appendChild(document.createTextNode(word.charAt(i)));
     }
   }
+  /* たてがきの ことばを 1 もじずつの はこに わける（いろつきの もじ i は そのまま はこに、まるは そのまま） */
+  function kruVert(w) {
+    [].slice.call(w.childNodes).forEach(function (nd) {
+      if (nd.nodeType === 3) {
+        var t = nd.nodeValue, f = document.createDocumentFragment();
+        for (var i = 0; i < t.length; i++) { var c = document.createElement('span'); c.className = 'kru-c' + (t.charAt(i) === ' ' ? ' sp' : ''); c.textContent = t.charAt(i); f.appendChild(c); }
+        w.replaceChild(f, nd);
+      } else if (nd.tagName === 'I') nd.classList.add('kru-c');
+    });
+  }
   function kruDot(id) { var d = document.createElement('b'); d.className = 'kru-dot'; d.textContent = id; d.style.background = kruCol(id); return d; }
   function kruShowBub(id) {
-    kruBin.innerHTML = ''; kruBin.className = 'kru-bin' + (kru.full ? ' full' : '');
+    /* フキダシは せっていに かかわらず いつも ことばの ぜんぶ */
+    kruBin.innerHTML = ''; kruBin.className = 'kru-bin full';
     if (!id) return;
     var bh0 = KRU_BY[id].word.charAt(0) === id;
-    if (!kru.full || bh0) kruBin.appendChild(kruDot(id));
-    if (kru.full) {
+    if (bh0) kruBin.appendChild(kruDot(id));
+    {
       var b = KRU_BY[id], w = document.createElement('span'), n = b.word.length, bw = kru.geo ? kru.geo.bw : 100;
       w.className = 'kru-bw';
       if (bh0) {
@@ -11672,7 +11685,7 @@
     if (kru.full) {
       var w = document.createElement('span');
       w.className = 'kru-w'; kruWordSpans(w, b.word, id, kruCol(id), head, !head);
-      if (w.textContent.length) { w.style.setProperty('--n', w.textContent.length - (head ? 0 : 1)); hd.appendChild(w); }
+      if (w.textContent.length) { w.style.setProperty('--n', w.textContent.length - (head ? 0 : 1)); kruVert(w); hd.appendChild(w); }
     }
     el.appendChild(hd);
     return el;
@@ -11683,7 +11696,7 @@
     var land = W > H * 1.15, hl = 96, ht = 90, pad = 8, gap = land ? 7 : 8, bd = 6, m = 8;
     if (!homeBtn.hidden) { var hb = homeBtn.getBoundingClientRect(); hl = hb.right - sr.left + 6; ht = hb.bottom - sr.top + 4; }
     kru.land = land; kruStage.classList.toggle('land', land);
-    var cw, ch, tw, th, tl, tt, bw, bh, gw, gh, sw, sh, bx, by, gx, gy, sx, sy;
+    var offY = 0, cw, ch, tw, th, tl, tt, bw, bh, gw, gh, sw, sh, bx, by, gx, gy, sx, sy;
     if (land) {
       var chI = (H - 2 * m - 2 * pad - 2 * bd - gap) / 2, cwI = chI * 0.75, rwMin = 104;
       var twI = 3 * cwI + 2 * gap + 2 * pad + 2 * bd, twMax = W - hl - m - rwMin - 10;
@@ -11707,20 +11720,24 @@
       cw = Math.floor(cwI2); ch = Math.floor(cw * 1.45);
       var chMax = Math.floor((H - ht - 20 - gh - 2 * pad - 2 * bd - gap - 24) / 2); if (ch > chMax) ch = Math.max(Math.floor(cw * 1.1), chMax);
       tw = 3 * cw + 2 * gap + 2 * pad + 2 * bd; th = 2 * ch + gap + 2 * pad + 2 * bd;
-      var hh = Math.max(gh, bh), free = H - 2 * m - hh - th, hgap = Math.max(14, Math.min(48, free * 0.2));
-      var top0 = m + Math.max(0, (free - hgap) * 0.38);
-      if (narrow) { top0 = Math.max(top0, ht + 2); hgap = Math.max(8, Math.min(hgap, H - m - th - top0 - hh)); }
-      tl = (W - tw) / 2; tt = top0 + hh + hgap;
+      /* おんなのこは テーブルに すわっている: からだの したを テーブルの ふちに くっつけ、テーブルは したまで のばす */
+      var hh = Math.max(gh, bh), ov = 8, free = H - 2 * m - hh - th;
+      var top0 = m + Math.max(0, Math.min(24, free * 0.1));
+      if (narrow) top0 = Math.max(top0, ht + 2);
+      tl = (W - tw) / 2; tt = top0 + hh - ov;
+      th = Math.max(th, H - m - tt);
+      ch = Math.min(Math.floor(cw * 1.5), Math.floor((th - 2 * pad - 2 * bd - gap) / 2));
+      offY = Math.max(0, Math.floor((th - 2 * bd - 2 * pad - 2 * ch - gap) / 2));
       var rowW = bw + gp + gw + gp + sw, rx = hl + (avail - rowW) / 2;
       if (rx < hl) rx = hl;
-      bx = rx; by = top0 + (hh - bh) / 2; gx = bx + bw + gp + 6; gy = top0 + (hh - gh) / 2; sx = gx + gw + gp; sy = top0 + (hh - sh) / 2;
+      bx = rx; by = top0 + (hh - bh) / 2; gx = bx + bw + gp + 6; gy = top0 + hh - gh; sx = gx + gw + gp; sy = top0 + (hh - sh) / 2;
     }
     function put(el, x, y, w, h) { el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px'; el.style.width = Math.round(w) + 'px'; el.style.height = Math.round(h) + 'px'; }
     put(kruTable, tl, tt, tw, th); put(kruBub, bx, by, bw, bh); put(kruGirl, gx, gy, gw, gh); put(kruScore, sx, sy, sw, sh);
-    kruScore.style.fontSize = Math.round(Math.min(26, sh * 0.58, sw * 0.3)) + 'px';
+    kruScore.style.fontSize = Math.round(Math.min(26, sh * 0.6, sw * 0.23)) + 'px';   /* 46/46まい が はいる おおきさ */
     kruTable.style.setProperty('--cw', cw + 'px'); kruTable.style.setProperty('--ch', ch + 'px'); kruBub.style.setProperty('--bw', Math.round(bw) + 'px');
     var pos = [];
-    for (var k = 0; k < 6; k++) pos.push({ l: pad + (k % 3) * (cw + gap), t: pad + Math.floor(k / 3) * (ch + gap) });
+    for (var k = 0; k < 6; k++) pos.push({ l: pad + (k % 3) * (cw + gap), t: offY + pad + Math.floor(k / 3) * (ch + gap) });
     kru.geo = { cw: cw, ch: ch, pos: pos, bw: bw, tl: tl, tt: tt };
     Object.keys(kru.els).forEach(function (id) { var k = kru.slots.indexOf(id); if (k >= 0) kruPlace(kru.els[id], k); });
     if (kru.cur) kruShowBub(kru.cur);
