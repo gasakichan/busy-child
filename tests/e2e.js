@@ -4390,6 +4390,7 @@ TV('karuta', [{ width: 390, height: 844 }, { width: 568, height: 320 }, { width:
   ok(g.cards.every(c => c.h / c.w > 1.1 && c.h / c.w < 1.6), tag + ': cards are tall (3:4-ish)');
   ok(g.allIn && !g.ov && !g.homeOvl, tag + ': everything inside the stage, nothing overlaps (cards, girl, bubble, score, 🏠)');
   ok(!g.hs && !g.vs, tag + ': no scroll');
+  ok(g.bub.b <= g.table.t + 0.5 || g.bub.r <= g.table.l + 0.5 || g.bub.l >= g.table.r - 0.5, tag + ': the bubble does not overlap the table (bubble bottom ' + Math.round(g.bub.b) + ', table top ' + Math.round(g.table.t) + ')');
   ok(await p.evaluate(() => { const b = document.querySelector('#kru-bin'), d = b.querySelector('.kru-dot'); return !!d && d.textContent === window.__kru._t().cur && b.scrollWidth <= b.clientWidth + 1 && b.scrollHeight <= b.clientHeight + 1; }), tag + ': bubble shows the letter in a colored circle');
   ok(await p.evaluate(() => [...document.querySelectorAll('.kru-card')].every(c => { const d = c.querySelector('.kru-dot'), r = c.getBoundingClientRect(), q = d.getBoundingClientRect(); return d.textContent === c.getAttribute('data-id') && q.left >= r.left && q.right <= r.right + 0.5 && q.top >= r.top && q.bottom <= r.bottom && !!c.querySelector('.kru-pic') && c.querySelector('.kru-pic').textContent.length > 0; })), tag + ': every card has its letter circle and a picture');
   await shot('play');
@@ -4436,11 +4437,11 @@ TV('karuta', [{ width: 390, height: 844 }, { width: 568, height: 320 }, { width:
 TV('karuta-full', [{ width: 568, height: 320 }, { width: 390, height: 844 }], async (br, vp) => {
   const W = vp.width + 'x' + vp.height, tag = 'karuta-full ' + W;
   const rest = KRU46.filter(c => !['を', 'そ', 'ん', 'ま', 'あ', 'け'].includes(c));
-  const p = await newPage(br, vp, { deny: true, init: kruInit({ karutaFull: true }, { v: 1, deck: rest, slots: ['を', 'そ', 'ん', 'ま', 'あ', 'け'], cur: 'ん', taken: 0, order: 'aiueo' }) }); KP = p;
+  const p = await newPage(br, vp, { deny: true, init: kruInit({ karutaFull: true }, { v: 1, deck: rest, slots: ['を', 'そ', 'ん', 'ま', 'あ', 'け'], cur: 'を', taken: 0, order: 'aiueo' }) }); KP = p;
   await kruOpen(p);
   ok(await kruUntil(async () => (await kruT()).phase === 'read', 3000), tag + ': resumes the saved game (no dealing)');
   const t = await kruT();
-  ok(t.full === true && t.slots.join('') === 'をそんまあけ' && t.cur === 'ん' && t.deck === 40, tag + ': ぜんぶ mode, saved layout kept ' + t.slots.join(''));
+  ok(t.full === true && t.slots.join('') === 'をそんまあけ' && t.cur === 'を' && t.deck === 40, tag + ': ぜんぶ mode, saved layout kept ' + t.slots.join(''));
   const info = await p.evaluate(() => [...document.querySelectorAll('.kru-card')].map(c => {
     const r = c.getBoundingClientRect(), w = c.querySelector('.kru-w'), d = c.querySelector('.kru-hd > .kru-dot'), q = w ? w.getBoundingClientRect() : null, dq = d ? d.getBoundingClientRect() : { bottom: r.top }, im = c.querySelector('.kru-pic img');
     return { id: c.getAttribute('data-id'), txt: w ? w.textContent : '', i: w ? [...w.querySelectorAll('i')].map(x => x.textContent).join('') : '', ind: w ? [...w.querySelectorAll('.kru-dot.in')].map(x => x.textContent).join('') : '', top: !!d, vert: w ? (() => { const cs = [...w.querySelectorAll('.kru-c, .kru-dot')]; return cs.length > 0 && cs.every((e, i) => i === 0 || e.offsetTop >= cs[i - 1].offsetTop + cs[i - 1].offsetHeight - 1.5) && cs.every(e => getComputedStyle(e).writingMode === 'horizontal-tb'); })() : false, col: w ? (() => { const cs = [...w.querySelectorAll('.kru-c:not(.sp), .kru-dot')].concat(d ? [d] : []).map(e => e.offsetLeft + e.offsetWidth / 2); return Math.max(...cs) - Math.min(...cs); })() : 0, fs: w ? parseFloat(getComputedStyle(w).fontSize) : 0,
@@ -4452,7 +4453,7 @@ TV('karuta-full', [{ width: 568, height: 320 }, { width: 390, height: 844 }], as
   ok(info.filter(x => x.txt).every(x => x.vert === true && x.inside && x.fs >= 10 && x.col <= 1.5), tag + ': words are vertical, centred under the circle, inside the card (font >= 10px; max off-centre ' + Math.max(...info.map(x => x.col)).toFixed(1) + '; min ' + Math.min.apply(null, info.filter(x => x.txt).map(x => Math.round(x.fs))) + ')');
   ok(info.every(x => x.pr), tag + ': pictures do not run under the word column ' + JSON.stringify(info.filter(x => !x.pr).map(x => [x.id, x.dd])));
   ok(by('ま').img > 0, tag + ': ま uses the picture file');
-  ok(await p.evaluate(() => { const b = document.querySelector('#kru-bin'), w = b.querySelector('.kru-bw'); return !!w && w.textContent === 'ぱん' && !b.querySelector(':scope > .kru-dot') && w.querySelector('.kru-dot.in').textContent === 'ん' && b.scrollHeight <= b.clientHeight + 1 && b.scrollWidth <= b.clientWidth + 1; }), tag + ': bubble shows the word with ん circled in place');
+  ok(await p.evaluate(() => { const b = document.querySelector('#kru-bin'), w = b.querySelector('.kru-bw'), r = document.querySelector('#kru-bub').getBoundingClientRect(), q = w && w.getBoundingClientRect(); return !!w && w.textContent === 'ほんをよむ' && b.querySelector(':scope > .kru-dot').textContent === 'を' && !w.querySelector('.kru-dot') && [...w.querySelectorAll('i')].map(x => x.textContent).join('') === 'を' && q.top >= r.top && q.bottom <= r.bottom - 4 && q.left >= r.left && q.right <= r.right; }), tag + ': bubble shows を in the circle on top and ほんを よむ below (を colored), inside the bubble');
   const g = await kruGeo(p);
   ok(g.allIn && !g.ov && !g.homeOvl && !g.hs, tag + ': layout ok');
   await p.screenshot({ path: SP + '/karuta-' + W + '-full.png' });
@@ -4501,6 +4502,7 @@ T('karuta-play', async br => {
     await sleep(30);
   }
   t = await kruT();
+  { const sy = (await says(p)).map(x => x.t); ok(['じゅう', 'にじゅう', 'さんじゅう', 'よんじゅう'].every(n => sy.includes('せいかい！ ' + n + 'まい とれたね！ すごい！')) && !sy.some(x => x.includes('よんじゅうろく')), tag + ': praises with the count every 10 cards (10, 20, 30, 40)'); }
   ok(t.phase === 'done' && t.taken === 46 && t.deck === 0 && t.face === 'happy', tag + ': all 46 taken -> done (' + t.taken + ', ' + t.phase + ')');
   ok(await p.locator('.kru-cf').count() > 0, tag + ': confetti');
   ok(await kruUntil(async () => (await kruT()).deckShown, 3000), tag + ': deck stack appears');
