@@ -1,5 +1,5 @@
 /* ぽんぽんあそび service worker: オフライン対応。index.html 以外のプリキャッシュ対象を変えたら CACHE を上げる。 */
-var CACHE = 'ponpon-v24';
+var CACHE = 'ponpon-v25';
 var FONTS = 'ponpon-fonts-v1';
 /* へんしん カメラ（assets/face/ 約 13MB）は PRECACHE に いれない: あそんだ とき（または せっていの ボタン）に ふべつの キャッシュへ。
    なまえを あげるときは ponpon-face-v2 のように（ふるい ponpon-face-* は activate で けす） */
@@ -43,6 +43,12 @@ var PRECACHE = ['./', './index.html', './manifest.webmanifest', './icons/icon.sv
   './assets/ico/kaeru.webp',
   './assets/ico/dokoka.webp',
   './assets/ico/kao.webp',
+  './assets/ico/karuta.webp',
+  './assets/karuta/girl-normal.webp',
+  './assets/karuta/girl-talk.webp',
+  './assets/karuta/girl-happy.webp',
+  './assets/karuta/girl-closed.webp',
+  './assets/karuta/back.webp',
   './assets/kao/inu.webp',
   './assets/kao/neko.webp',
   './assets/kao/usagi.webp',

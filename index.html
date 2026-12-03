@@ -636,6 +636,12 @@
   .kru-score b { font-size: 1.35em; }
   .kru-score span { font-size: .58em; opacity: .8; }
   .kru-deck { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+  .kru-stack.pic i { background: center / 100% 100% no-repeat; box-shadow: 2px 2px 0 #D9608D, 3px 5px 8px rgba(70,45,20,.3); }
+  .kru-gi { display: none; position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; pointer-events: none; -webkit-user-drag: none; filter: drop-shadow(0 4px 0 rgba(120,80,45,.18)); }
+  .kru-girl.pic svg { display: none; }
+  .kru-girl.pic .gi-normal { display: block; }
+  .kru-girl.pic[data-face="read"][data-m="1"] .gi-normal, .kru-girl.pic[data-face="happy"] .gi-normal, .kru-girl.pic[data-face="no"] .gi-normal { display: none; }
+  .kru-girl.pic[data-face="read"][data-m="1"] .gi-talk, .kru-girl.pic[data-face="happy"] .gi-happy, .kru-girl.pic[data-face="no"] .gi-closed { display: block; }
   .kru-stack { position: relative; width: calc(var(--cw) * 1.15); height: calc(var(--ch) * 1.15); flex: none; }
   .kru-stack i { position: absolute; inset: 0; border-radius: calc(var(--cw) * .12); background: radial-gradient(circle at 50% 50%, #FFFFFF 0 7%, transparent 8%) 0 0 / 22% 16%, linear-gradient(135deg, #FFB6CF, #FF8FB5); box-shadow: inset 0 0 0 5px #FFF1F6, 2px 2px 0 #D9608D, 3px 5px 8px rgba(70,45,20,.3); }
   .kru-stack i:nth-child(1) { transform: translate(-6px, 9px) rotate(-5deg); } .kru-stack i:nth-child(2) { transform: translate(5px, 7px) rotate(4deg); }
@@ -1970,7 +1976,7 @@
 
   <section class="stage" id="stage-karuta" aria-label="カルタ" hidden>
     <button class="kru-bub" id="kru-bub" type="button" aria-label="もういちど よむ"><span class="kru-bin" id="kru-bin"></span><svg class="kru-mark" id="kru-mark" viewBox="0 0 100 100" aria-hidden="true" hidden></svg></button>
-    <button class="kru-girl" id="kru-girl" type="button" aria-label="もういちど よむ">
+    <button class="kru-girl" id="kru-girl" type="button" aria-label="もういちど よむ" data-face="normal" data-m="0">
       <svg id="kru-svg" viewBox="0 0 120 140" data-face="normal" data-m="0" aria-hidden="true" focusable="false">
         <g stroke="#5B3A29" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
           <rect x="52" y="88" width="16" height="24" fill="#FFE0C8"/>
@@ -11592,7 +11598,26 @@
     } catch (e) { return null; }
   }
   /* --- じょうたい ひょうじ --- */
-  function kruSetFace(f) { kru.face = f; kruSvg.setAttribute('data-face', f); }
+  function kruSetFace(f) { kru.face = f; kruSvg.setAttribute('data-face', f); kruGirl.setAttribute('data-face', f); }
+  /* よみての え（ChatGPT の え。assets/karuta/girl-*.webp）。4 まい ぜんぶ よめたら SVG と いれかえる。よめなければ SVG の まま */
+  var KRU_GIRL = { normal: 'assets/karuta/girl-normal.webp', talk: 'assets/karuta/girl-talk.webp', happy: 'assets/karuta/girl-happy.webp', closed: 'assets/karuta/girl-closed.webp' };
+  var KRU_BACK = 'assets/karuta/back.webp';
+  (function () {
+    var left = 0, bad = false;
+    Object.keys(KRU_GIRL).forEach(function (k) {
+      var im = document.createElement('img'); left++;
+      im.className = 'kru-gi gi-' + k; im.alt = ''; im.draggable = false;
+      im.onload = function () { if (--left === 0 && !bad) kruGirl.classList.add('pic'); };
+      im.onerror = function () { bad = true; };
+      im.src = KRU_GIRL[k]; kruGirl.appendChild(im);
+    });
+    var bk = new Image();
+    bk.onload = function () {
+      var st = document.querySelector('#stage-karuta .kru-stack'); if (!st) return;
+      st.classList.add('pic'); [].forEach.call(st.children, function (i) { i.style.backgroundImage = 'url(' + KRU_BACK + ')'; });
+    };
+    bk.src = KRU_BACK;
+  })();
   function kruFlapStop() {
     kru.flapOn = false; cancel(kru.flapT);
     if (kru.face === 'read') kruSetFace('normal');
@@ -11601,7 +11626,7 @@
     kru.flapOn = true; cancel(kru.flapT);
     var f = function () {
       if (!kru.flapOn) return;
-      kruSvg.setAttribute('data-m', kruSvg.getAttribute('data-m') === '1' ? '0' : '1');
+      var m = kruSvg.getAttribute('data-m') === '1' ? '0' : '1'; kruSvg.setAttribute('data-m', m); kruGirl.setAttribute('data-m', m);
       kru.flapT = later(f, 140);
     };
     f();
@@ -11925,6 +11950,7 @@
   var homeEl = $('#home'), homeBtn = $('#homebtn');
   var ICO = {
     sky: 'assets/ico/sky.webp',
+    karuta: 'assets/ico/karuta.webp',
     zoo: 'assets/ico/zoo.webp',
     paint: 'assets/ico/paint.webp',
     touch: 'assets/ico/touch.webp',
