@@ -204,7 +204,7 @@ const TV = (name, vps, fn) => vps.forEach(vp => T(name + '-' + vp.width + 'x' + 
     await p.click('#hm-next'); await sleep(320); await p.click('#hm-next'); await sleep(320);
     const t4 = await tileInfo();
     ok(t4.length === 9 && t4.every((t, k) => t.ok && t.w === tiles[0].w && t4[0].h === tiles[0].h && !t.clip && t.cx === tiles[k].cx && t.cy === tiles[k].cy), tag + ' page4: 9 tiles (とんとん はみがき かえる / どこかな へんしん かおスロット / つみき ほりほり カルタ) fill the 3x3 grid, same size ' + JSON.stringify(t4));
-    ok(await p.evaluate(() => { const ts = [...document.querySelectorAll('.hm-page:not([hidden]) .tile')]; return ts[0].querySelector('.ico-img') && ts[0].querySelector('.ico-img').complete && !ts[1].querySelector('.ico-img') && ts[1].querySelector('.ico').textContent === '🪥' && ts[2].querySelector('.ico-img') && ts[2].querySelector('.ico-img').complete && ts[3].querySelector('.ico-img') && ts[3].querySelector('.ico-img').complete && ts[4].querySelector('.ico-img') && ts[4].querySelector('.ico-img').complete && ts[4].querySelector('.ico-img').naturalWidth > 0 && ts[5].querySelector('.ico-img') && ts[5].querySelector('.ico-img').complete && ts[5].querySelector('.ico-img').naturalWidth > 0 && !ts[8].querySelector('.ico-img') && ts[8].querySelector('.ico').textContent === '🎴'; }), tag + ' page4: とんとん/かえる/どこかな/へんしん/かおスロット icon images loaded, はみがき uses the 🪥 emoji, カルタ the 🎴 emoji');
+    ok(await p.evaluate(() => { const ts = [...document.querySelectorAll('.hm-page:not([hidden]) .tile')]; return ts[0].querySelector('.ico-img') && ts[0].querySelector('.ico-img').complete && !ts[1].querySelector('.ico-img') && ts[1].querySelector('.ico').textContent === '🪥' && ts[2].querySelector('.ico-img') && ts[2].querySelector('.ico-img').complete && ts[3].querySelector('.ico-img') && ts[3].querySelector('.ico-img').complete && ts[4].querySelector('.ico-img') && ts[4].querySelector('.ico-img').complete && ts[4].querySelector('.ico-img').naturalWidth > 0 && ts[5].querySelector('.ico-img') && ts[5].querySelector('.ico-img').complete && ts[5].querySelector('.ico-img').naturalWidth > 0 && ts[8].querySelector('.ico-img') && ts[8].querySelector('.ico-img').complete && ts[8].querySelector('.ico-img').naturalWidth > 0; }), tag + ' page4: とんとん/かえる/どこかな/へんしん/かおスロット icon images loaded, はみがき uses the 🪥 emoji, カルタ uses its icon image');
     ok(await p.locator('#hm-next').isHidden() && await p.locator('#hm-prev').isVisible() && await p.locator('#hm-p3').isVisible(), tag + ' page4 (last): ▶ hidden, ◀ shown');
     ok(await p.locator('.hm-dot[aria-current="true"]').evaluate(e => e.getAttribute('aria-label')) === '4ページ', tag + ' page4 dot current');
     const sc4 = await scrollInfo(); ok(!sc4.h && !sc4.v, tag + ' page4 no scroll');
@@ -4355,6 +4355,7 @@ let KP; const kruT = () => KP.evaluate(() => window.__kru._t());
 const kruUntil = async (f, ms) => { const t0 = Date.now(); for (;;) { const r = await f(); if (r) return r; if (Date.now() - t0 > ms) return false; await sleep(30); } };
 const kruOpen = async p => { await tapTile(p, 'カルタ'); await sleep(300); };
 const kruTapId = async (p, id) => { const b = await p.locator('.kru-card[data-id="' + id + '"]').boundingBox(); await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2); };
+const kruGi = p => p.evaluate(() => { const g = document.querySelector('#kru-girl'); return g.classList.contains('pic') ? [...g.querySelectorAll('.kru-gi')].filter(e => getComputedStyle(e).display !== 'none').map(e => e.className.replace('kru-gi gi-', '')).join(',') : 'svg'; });
 const kruGeo = p => p.evaluate(() => {
   const st = document.querySelector('#stage-karuta').getBoundingClientRect(), hb = document.querySelector('#homebtn').getBoundingClientRect();
   const R = e => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
@@ -4385,6 +4386,7 @@ TV('karuta', [{ width: 390, height: 844 }, { width: 568, height: 320 }, { width:
   console.log('info ' + tag + ' card ' + Math.round(g.cards[0].w) + 'x' + Math.round(g.cards[0].h) + ' girl ' + Math.round(g.girl.w) + 'x' + Math.round(g.girl.h) + ' bubble ' + Math.round(g.bub.w) + 'x' + Math.round(g.bub.h) + ' score ' + Math.round(g.score.w) + 'x' + Math.round(g.score.h));
   ok(g.cards.length === 6 && g.cards.every(c => c.w >= 80 && c.h >= 80), tag + ': 6 cards each >= 80px (' + Math.round(g.cards[0].w) + 'x' + Math.round(g.cards[0].h) + ')');
   ok(g.girl.w >= 80 && g.girl.h >= 80 && g.bub.w >= 80 && g.bub.h >= 80, tag + ': girl and bubble >= 80px');
+  ok(await kruUntil(async () => /^(normal|talk)$/.test(await kruGi(p)), 3000), tag + ': the girl is the picture (normal / talking), not the fallback SVG (' + await kruGi(p) + ')');
   ok(g.cards.every(c => c.h / c.w > 1.1 && c.h / c.w < 1.6), tag + ': cards are tall (3:4-ish)');
   ok(g.allIn && !g.ov && !g.homeOvl, tag + ': everything inside the stage, nothing overlaps (cards, girl, bubble, score, 🏠)');
   ok(!g.hs && !g.vs, tag + ': no scroll');
@@ -4397,6 +4399,7 @@ TV('karuta', [{ width: 390, height: 844 }, { width: 568, height: 320 }, { width:
   await kruTapId(p, other); await sleep(250);
   let w = await kruT();
   ok(w.mark === 'x' && w.glow === t.cur && w.face === 'no' && w.cur === t.cur && w.taken === 0, tag + ': wrong card -> ✕, correct card glows, face "no", cur unchanged ' + JSON.stringify({ m: w.mark, g: w.glow, f: w.face }));
+  ok(await kruGi(p) === 'closed', tag + ': the girl picture shows closed eyes (' + await kruGi(p) + ')');
   ok((await says(p)).some(x => x.t === 'ちがうよ'), tag + ': says ちがうよ');
   ok(await p.evaluate(() => { const m = document.querySelector('#kru-mark'), r = m.getBoundingClientRect(), b = document.querySelector('#kru-bub').getBoundingClientRect(); return !m.hasAttribute('hidden') && m.querySelectorAll('path').length === 2 && r.width > 40 && r.left >= b.left && r.right <= b.right && getComputedStyle(m.querySelector('path')).stroke !== 'rgb(232, 69, 60)'; }), tag + ': a soft brown ✕ is drawn inside the bubble (not red)');
   ok(await p.evaluate(id => document.querySelector('.kru-card[data-id="' + id + '"]').classList.contains('glow') && document.querySelectorAll('.kru-card.glow').length === 1, t.cur), tag + ': only the correct card is glowing');
@@ -4421,6 +4424,7 @@ TV('karuta', [{ width: 390, height: 844 }, { width: 568, height: 320 }, { width:
   w = await kruT();
   ok(await p.evaluate(() => { const m = document.querySelector('#kru-mark'); return !m.hasAttribute('hidden') && m.querySelectorAll('circle').length === 1 && m.querySelector('circle').getAttribute('stroke') === '#E8453C' && m.getBoundingClientRect().width > 40; }), tag + ': a big red ◯ is drawn in the bubble');
   ok(w.mark === 'o' && w.face === 'happy' && w.taken === 1 && !w.slots.includes(t.cur) && w.glow === null, tag + ': correct card -> ◯, happy, taken 1, card gone ' + JSON.stringify({ m: w.mark, f: w.face, tk: w.taken }));
+  ok(await kruGi(p) === 'happy', tag + ': the girl picture laughs (' + await kruGi(p) + ')');
   ok((await says(p)).some(x => x.t === 'せいかい！') && (await p.locator('#kru-n').textContent()) === '1', tag + ': says せいかい！, score shows 1');
   ok(await kruUntil(async () => { const x = await kruT(); return x.phase === 'read' && x.cur === 'い'; }, 4000), tag + ': then reads the next one (い)');
   ok(await p.locator('.kru-card').count() === 5, tag + ': 5 cards left on the table');
