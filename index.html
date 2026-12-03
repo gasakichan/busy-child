@@ -593,13 +593,15 @@
   .kru-hd { position: absolute; top: calc(var(--cw) * .06); right: calc(var(--cw) * .06); display: flex; flex-direction: column; align-items: center; gap: calc(var(--cw) * .03); pointer-events: none; }
   .kru-dot { display: flex; align-items: center; justify-content: center; flex: none; border-radius: 50%; color: #fff; font-weight: 900; line-height: 1; text-shadow: 0 1px 2px rgba(60,30,10,.4); box-shadow: inset 0 -3px 0 rgba(0,0,0,.14); width: calc(var(--cw) * .3); height: calc(var(--cw) * .3); font-size: calc(var(--cw) * .2); }
   .kru-card.full .kru-dot { width: calc(var(--cw) * .27); height: calc(var(--cw) * .27); font-size: calc(var(--cw) * .18); }
-  .kru-w { writing-mode: vertical-rl; font-weight: 800; color: #5b3a29; line-height: 1; white-space: pre; font-size: min(calc(var(--cw) * .19), calc((var(--ch) * .9 - var(--cw) * .36) / var(--n, 3))); }
+  /* たてがき: iOS Safari では vertical-rl の れつが よこに ずれるので、1 もじずつ 1em の はこ（ー・っ の むきの ため はこの なかだけ vertical-rl）を たてに つみ、まんなかに そろえる */
+  .kru-w { display: flex; flex-direction: column; align-items: center; font-weight: 800; color: #5b3a29; line-height: 1; font-size: min(calc(var(--cw) * .19), calc((var(--ch) * .9 - var(--cw) * .36) / var(--n, 3))); }
   .kru-w i, .kru-bw i { font-style: normal; }
+  .kru-c { display: block; flex: none; width: 1em; height: 1em; line-height: 1; writing-mode: vertical-rl; text-align: center; overflow: visible; }
+  .kru-c.sp { height: .4em; }
   .kru-w .kru-dot.in, .kru-bw .kru-dot.in, .kru-bin.full .kru-bw .kru-dot.in, .kru-card.full .kru-w .kru-dot.in { display: inline-flex; width: 1.4em; height: 1.4em; font-size: .78em; vertical-align: middle; }
   .kru-w .kru-dot.in { margin: .12em 0; }
   .kru-card.full .kru-w .kru-dot.in { width: calc(var(--cw) * .27); height: calc(var(--cw) * .27); font-size: calc(var(--cw) * .18); }   /* あたまの まると おなじ おおきさ */
   .kru-bin.full .kru-bw .kru-dot.in { width: calc(var(--bw) * .46); height: calc(var(--bw) * .46); font-size: calc(var(--bw) * .3); }
-  .kru-hd.in .kru-w { display: flex; align-items: center; }   /* たてがきの なかの まるを もじの れつの まんなかに */
   .kru-hd.in { width: calc(var(--cw) * .27); }
   .kru-card.full.inw .kru-pic { right: calc(var(--cw) * .36); }
   .kru-hd.in .kru-w { font-size: min(calc(var(--cw) * .17), calc((var(--ch) * .86 - var(--cw) * .32) / var(--n, 3))); }
@@ -11633,6 +11635,16 @@
       else parent.appendChild(document.createTextNode(word.charAt(i)));
     }
   }
+  /* たてがきの ことばを 1 もじずつの はこに わける（いろつきの もじ i は そのまま はこに、まるは そのまま） */
+  function kruVert(w) {
+    [].slice.call(w.childNodes).forEach(function (nd) {
+      if (nd.nodeType === 3) {
+        var t = nd.nodeValue, f = document.createDocumentFragment();
+        for (var i = 0; i < t.length; i++) { var c = document.createElement('span'); c.className = 'kru-c' + (t.charAt(i) === ' ' ? ' sp' : ''); c.textContent = t.charAt(i); f.appendChild(c); }
+        w.replaceChild(f, nd);
+      } else if (nd.tagName === 'I') nd.classList.add('kru-c');
+    });
+  }
   function kruDot(id) { var d = document.createElement('b'); d.className = 'kru-dot'; d.textContent = id; d.style.background = kruCol(id); return d; }
   function kruShowBub(id) {
     kruBin.innerHTML = ''; kruBin.className = 'kru-bin' + (kru.full ? ' full' : '');
@@ -11672,7 +11684,7 @@
     if (kru.full) {
       var w = document.createElement('span');
       w.className = 'kru-w'; kruWordSpans(w, b.word, id, kruCol(id), head, !head);
-      if (w.textContent.length) { w.style.setProperty('--n', w.textContent.length - (head ? 0 : 1)); hd.appendChild(w); }
+      if (w.textContent.length) { w.style.setProperty('--n', w.textContent.length - (head ? 0 : 1)); kruVert(w); hd.appendChild(w); }
     }
     el.appendChild(hd);
     return el;
