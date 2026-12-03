@@ -10,14 +10,19 @@
 ## テスト
 ```
 node tests/camdet.js                                          # カメラ検出器の単体テスト
-PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node tests/e2e.js   # E2E 全体（プレイは 1 サイズ ＋ 全ゲームの はじめの 画面を 全サイズで。最後に ALL OK）
-node tests/e2e.js --all-sizes      # プレイも 全サイズ（むかしの 全体。ふだんは いらない）
+PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node tests/e2e.js   # E2E 全体（約 100 秒。最後に ALL OK）
 node tests/e2e.js drive            # 部分実行（名前の部分一致。複数可: clock koro）
 node tests/e2e.js --list           # ブロック名の一覧（名前を足すと絞り込める）
 node tests/e2e.js --bail           # 最初の FAIL で止める
 node tests/e2e.js -j 4             # 並列数（既定 6。環境変数 E2E_JOBS でも）
 ```
-E2E はブロックごとに別プロセス・別 browser で独立に走る（`T()` / `TV()` で登録。ブロック間で状態を共有しない）。作業中は対象だけ部分実行し（名前を わたすと その ブロックは 全サイズ）、push 前に全体を 1 回通す。全体では `TV()` の プレイは さいしょの サイズ だけ（ユーザー指定: 画面の たしかめは はじめの 画面を ざっくり、プレイは 1 サイズ）。画面の かたちは `layout-<サイズ>`（`LAYOUT_VPS` の 5 サイズ）が 全ゲームを ひらいて「ひらける・スクロールなし・ボタンが がめんの なか・🏠・エラーなし」を みて `tests/out/layout-<サイズ>-<id>.png` を だす。ゲームを たしたら IDS/LAB に たせば layout にも はいる。ゲームを足したら e2e にもブロックを足し、重いなら `WEIGHT` に秒数を書く（重いものから先に始まる）。並列を上げすぎると時間ぎりぎりのテストが不安定になる（8 で確認）。
+E2E はブロックごとに別プロセス・別 browser で独立に走る（`T()` / `TV()` で登録。ブロック間で状態を共有しない）。
+- ゲームごとに ハッピーパス 1 本（ブロック名 = ゲームの id）。見える もの・`window.__says`（読み上げ）・`_t()` の 状態・コンソールエラーなしを みる。まちがい・つづき・せってい ちがい・連打などの バリエーションは テストしない。
+- 声は `speech` ブロックで 1 か所だけ ちゃんと みる（say・sayEn・カタカナ代わり・bigWord・say の おわりコールバック）。ほかは モックで すぐ おわる（`onstart`/`onend` を 次の tick で 呼ぶ）ので 読み上げを またない。まちは `_fast`/`_seed`/`_t`/`_fire`/`_rub` などの フックと `waitForFunction` 風の `until()` で。`sleep()` は さいごの 手段。
+- 共通: `home`（4 つの かたちと ホームに だす あそび）・`settings`（⚙️ 長押し → ゲート → せってい）・`back`（もどるボタン）・`stats`（あそびの きろく）・`speech`。
+- 画面の かたちは `layout-<サイズ>`（`LAYOUT_VPS` の 5 サイズ）が 全ゲームを ひらいて「ひらける・スクロールなし・ボタンが がめんの なか・🏠・エラーなし」を みて `tests/out/layout-<サイズ>-<id>.png` を だす。ゲームを たしたら IDS/LAB に たせば layout にも はいる。
+- ゲームを足したら e2e にも ハッピーパスの ブロックを 1 つ 足す。重いなら `WEIGHT` に秒数を書く（重いものから先に始まる）。並列を上げすぎると時間ぎりぎりのテストが不安定になる（8 で確認）。
+- 作業中は 対象だけ 部分実行し、push 前に 全体を 1 回 通す。
 `tests/out/` にスクショが出る（git 管理外）。
 
 ## コードの地図（index.html の中）
