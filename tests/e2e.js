@@ -2,6 +2,8 @@
 // 使い方: node tests/e2e.js [-j N] [--bail] [--list] [名前の一部...]
 //   既定は全ブロックを 6 並列（4 コアでも待ち時間が大半なので安定。8 以上は時間ぎりぎりのテストが不安定になることがある）（-j N か環境変数 E2E_JOBS で変更）。名前を渡すと部分一致するブロックだけ実行。
 //   --list でブロック名の一覧、--bail で最初の FAIL で全体を止める。
+//   名前なしの ぜんたいでは、画面サイズちがい（TV）の プレイは さいしょの 1 サイズだけ。全ゲームの はじめの 画面は layout-* が 全サイズで ざっくり みる。
+//   名前を わたすと あう ブロックを 全サイズで。--all-sizes で 全ブロック 全サイズ（むかしの ぜんたい）。
 const path = require('path'), os = require('os');
 function loadPw() {
   for (const p of ['playwright', '/home/claude/.npm-global/lib/node_modules/playwright', '/opt/node-tools/node_modules/playwright']) { try { return require(p); } catch (e) {} }
@@ -126,8 +128,8 @@ async function gatePass(p, fake) {
 // テストブロック登録。T(名前, fn(br)) / TV(名前, [viewport...], fn(br, vp))（TV は viewport ごとに別ブロック: 名前-幅x高さ）
 let br;  // ワーカーの browser（ブロック共通ヘルパーが使う）
 const TESTS = [];
-const T = (name, fn) => TESTS.push({ name, fn });
-const TV = (name, vps, fn) => vps.forEach(vp => T(name + '-' + vp.width + 'x' + vp.height, br => fn(br, vp)));
+const T = (name, fn, grp, gi) => TESTS.push({ name, fn, grp, gi });
+const TV = (name, vps, fn) => vps.forEach((vp, i) => T(name + '-' + vp.width + 'x' + vp.height, br => fn(br, vp), name, i));
 {
 
   /* ---------- 1. every viewport: home, 16 games, scroll, forbidden buttons ---------- */
@@ -4563,10 +4565,39 @@ T('karuta-settings', async br => {
   ok(p.errs.length === 0, tag + ': no console errors ' + p.errs.join(' | '));
   await p.context().close();
 });
+/* ---------- layout: ぜんぶの ゲームを 画面サイズごとに ひらいて、はじめの 画面だけ ざっくり みる ----------
+   プレイの たしかめは ゲームごとの ブロックが 1 サイズで やる（TV の 2 つめ からは --all-sizes の ときだけ） */
+const LAYOUT_VPS = [{ width: 390, height: 844 }, { width: 360, height: 740 }, { width: 568, height: 320 }, { width: 740, height: 360 }, { width: 1024, height: 768 }];
+TV('layout', LAYOUT_VPS, async (br, vp) => {
+  const W = vp.width + 'x' + vp.height;
+  const p = await newPage(br, vp, { deny: true });
+  const look = () => p.evaluate(() => {
+    const vw = innerWidth, vh = innerHeight, de = document.documentElement;
+    const st = [...document.querySelectorAll('section.stage')].find(e => !e.hidden);
+    const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0 && !e.closest('[hidden]'); };
+    const out = [...document.querySelectorAll('button')].filter(vis).filter(b => { const r = b.getBoundingClientRect(); return r.left < -1 || r.top < -1 || r.right > vw + 1 || r.bottom > vh + 1; }).map(b => (b.id || b.className || b.textContent).toString().slice(0, 20));
+    return { st: st ? st.id : null, hs: de.scrollWidth > vw + 1 || document.body.scrollWidth > vw + 1, vs: de.scrollHeight > vh + 1, out };
+  });
+  const h = await look();
+  ok(h.st === 'home' && !h.hs && !h.vs && h.out.length === 0, 'layout ' + W + ': home fits ' + JSON.stringify(h));
+  await p.screenshot({ path: SP + '/layout-' + W + '-home.png' });
+  for (let i = 0; i < IDS.length; i++) {
+    const id = IDS[i];
+    await tapTile(p, LAB[i]); await sleep(900);
+    const g = await look();
+    const hb = await p.locator('#homebtn').isVisible();
+    ok(g.st === 'stage-' + id && !g.hs && !g.vs && g.out.length === 0 && hb, 'layout ' + W + ' ' + id + ': opens, no scroll, buttons on screen, 🏠 ' + JSON.stringify(g));
+    await p.screenshot({ path: SP + '/layout-' + W + '-' + id + '.png' });
+    await p.click('#homebtn'); await sleep(350);
+  }
+  ok((await look()).st === 'home', 'layout ' + W + ': back home');
+  ok(p.errs.length === 0, 'layout ' + W + ': no console errors ' + p.errs.join(' | '));
+  await p.context().close();
+});
 }
 /* ---------- 実行 ---------- */
 // 重いブロックから先に始める（ブロックを足したら測って足す）
-const WEIGHT = { mix: 75, 'karuta-play': 45, 'karuta-390x844': 12, 'karuta-568x320': 12, tsumiki: 80, horu: 70, 'kao-390x844': 12, 'kao-360x740': 12, 'kao-740x360': 12, 'kao-568x320': 12, 'henshin-real': 35, 'henshin-flip-rapid': 10, 'henshin-390x844': 60, 'henshin-360x740': 60, 'henshin-568x320': 60, 'henshin-740x360': 60, 'dokoka-390x844': 24, 'dokoka-360x740': 24, 'dokoka-740x360': 24, 'dokoka-568x320': 24, 'kaeru-390x844': 22, 'kaeru-360x740': 22, 'kaeru-740x360': 22, 'kaeru-568x320': 22, 'hami-390x844': 25, 'hami-360x740': 25, 'hami-740x360': 25, 'hami-568x320': 25, 'kiru-390x844': 60, 'kiru-360x740': 30, 'kiru-740x360': 30, 'suna-390x844': 45, 'suna-360x740': 45, 'suna-740x360': 40, nami: 20, 'neko-390x844': 24, 'neko-360x740': 24, 'neko-740x360': 24, 'pinball-390x844': 20, 'pinball-360x740': 20, 'pinball-740x360': 20, 'piano-390x844': 17, 'piano-360x740': 17, 'piano-740x360': 17, 'drive-390x844': 53, 'drive-360x740': 53, 'drive-740x360': 53, 'stats-leave': 34, clock: 34, 'home-390x844': 27, 'home-360x740': 27, 'home-1024x768': 27, yubi: 26,
+const WEIGHT = { 'layout-390x844': 55, 'layout-360x740': 55, 'layout-568x320': 55, 'layout-740x360': 55, 'layout-1024x768': 55, mix: 75, 'karuta-play': 45, 'karuta-390x844': 12, 'karuta-568x320': 12, tsumiki: 80, horu: 70, 'kao-390x844': 12, 'kao-360x740': 12, 'kao-740x360': 12, 'kao-568x320': 12, 'henshin-real': 35, 'henshin-flip-rapid': 10, 'henshin-390x844': 60, 'henshin-360x740': 60, 'henshin-568x320': 60, 'henshin-740x360': 60, 'dokoka-390x844': 24, 'dokoka-360x740': 24, 'dokoka-740x360': 24, 'dokoka-568x320': 24, 'kaeru-390x844': 22, 'kaeru-360x740': 22, 'kaeru-740x360': 22, 'kaeru-568x320': 22, 'hami-390x844': 25, 'hami-360x740': 25, 'hami-740x360': 25, 'hami-568x320': 25, 'kiru-390x844': 60, 'kiru-360x740': 30, 'kiru-740x360': 30, 'suna-390x844': 45, 'suna-360x740': 45, 'suna-740x360': 40, nami: 20, 'neko-390x844': 24, 'neko-360x740': 24, 'neko-740x360': 24, 'pinball-390x844': 20, 'pinball-360x740': 20, 'pinball-740x360': 20, 'piano-390x844': 17, 'piano-360x740': 17, 'piano-740x360': 17, 'drive-390x844': 53, 'drive-360x740': 53, 'drive-740x360': 53, 'stats-leave': 34, clock: 34, 'home-390x844': 27, 'home-360x740': 27, 'home-1024x768': 27, yubi: 26,
   'rotation-1': 21, 'rotation-2': 20, 'rotation-3': 18, 'koro-corners-0.12': 21, 'koro-corners-0.3': 16, 'stats-count': 19, 'animals-360x740': 19, 'animals-1024x768': 19,
   'voice-auto': 14, 'voice-all': 35, 'shoppay-1180x820': 12,  sticker: 16, 'stats-save': 14, settings: 13, 'koro-sensor': 12, sayen: 11, 'koro-sens': 11 };  // 概算秒。未登録は小さいブロック
 const wt = n => WEIGHT[n] !== undefined ? WEIGHT[n] : 8;
@@ -4582,15 +4613,19 @@ async function runWorker(name) {
 }
 
 async function runAll(argv) {
-  let jobs = parseInt(process.env.E2E_JOBS, 10) || 6, bail = false, list = false; const pats = [];
+  let jobs = parseInt(process.env.E2E_JOBS, 10) || 6, bail = false, list = false, allSizes = false; const pats = [];
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '-j') jobs = parseInt(argv[++i], 10) || jobs;
+    else if (argv[i] === '--all-sizes') allSizes = true;
     else if (/^-j\d+$/.test(argv[i])) jobs = parseInt(argv[i].slice(2), 10);
     else if (argv[i] === '--bail') bail = true;
     else if (argv[i] === '--list') list = true;
     else pats.push(argv[i]);
   }
-  let sel = pats.length ? TESTS.filter(t => pats.some(p => t.name.includes(p))) : TESTS.slice();
+  // ぜんたい（名前なし）: TV（画面サイズちがい）の プレイは さいしょの 1 サイズだけ。画面の かたちは layout が 全サイズで ざっくり みる。
+  // 名前を わたすと それに あう ブロックを ぜんぶの サイズで。--all-sizes で むかしどおり ぜんぶ
+  let sel = pats.length ? TESTS.filter(t => pats.some(p => t.name.includes(p)))
+    : allSizes ? TESTS.slice() : TESTS.filter(t => !t.gi || t.grp === 'layout');
   if (list) { sel.forEach(t => console.log(t.name)); return 0; }
   if (!sel.length) { console.log('FAIL 該当するブロックがありません: ' + pats.join(' ') + '（--list で一覧）'); return 1; }
   sel.sort((a, b) => wt(b.name) - wt(a.name));
@@ -4629,7 +4664,7 @@ async function runAll(argv) {
     launch();
   });
   const total = (Date.now() - t0) / 1000;
-  console.log('\n' + results.length + '/' + sel.length + ' blocks, ' + okCount + ' ok, jobs=' + jobs + ', ' + total.toFixed(0) + 's');
+  console.log('\n' + results.length + '/' + sel.length + ' blocks' + (!pats.length && !allSizes ? ' (' + (TESTS.length - sel.length) + ' size variants skipped; --all-sizes で ぜんぶ)' : '') + ', ' + okCount + ' ok, jobs=' + jobs + ', ' + total.toFixed(0) + 's');
   console.log('slowest: ' + results.slice().sort((a, b) => b.sec - a.sec).slice(0, 5).map(r => r.name + ' ' + r.sec.toFixed(0) + 's').join(', '));
   if (failBlocks.length) { console.log('\nFAILED blocks: ' + failBlocks.join(', ')); return 1; }
   console.log('\nALL OK');
