@@ -4503,7 +4503,7 @@ T('karuta-play', async br => {
   ok(await p.locator('#kru-play').isVisible() && (await p.locator('#kru-play').boundingBox()).height >= 80 && (await p.locator('#kru-play').boundingBox()).width >= 80, tag + ': big あそぶ button');
   ok((await says(p)).some(x => x.t === 'また あそぼうね！') && (await says(p)).some(x => x.t === 'すごーい！'), tag + ': says すごーい！ then また あそぼうね！');
   const gd = await kruGeo(p);
-  ok(gd.allIn && !gd.hs, tag + ': done screen fits');
+  ok(gd.allIn && !gd.hs, tag + ': done screen fits ' + JSON.stringify({ g: gd.girl, s: gd.score, b: gd.bub, t: gd.table, n: gd.cards.length, hs: gd.hs, all: gd.allIn }));
   await p.screenshot({ path: SP + '/karuta-390x844-done.png' });
   ok(await kruUntil(async () => (await kruT()).ready, 2000), tag + ': taps unlock after a short wait');
   await p.mouse.click(40, 500); await sleep(100);
