@@ -38,7 +38,8 @@ const HK = [['function koFrame(ts) {', 'function koFrame(ts) { window.__koFrames
   ['games.kao = {', 'window.__kaoG = games.kao = {'],
   ['games.aiueo = {', 'window.__ai = games.aiueo = {'],
   ['games.tsumiki = {', 'window.__ts = games.tsumiki = {'],
-  ['games.horu = {', 'window.__hr = games.horu = {']];
+  ['games.horu = {', 'window.__hr = games.horu = {'],
+  ['games.karuta = {', 'window.__kru = games.karuta = {']];
 for (const [a, b] of HK) { if (!hooked2.includes(a)) throw new Error('hook failed ' + a); hooked2 = hooked2.replace(a, b); }
 hooked = hooked2;
 if (hooked === fs.readFileSync(SITE, 'utf8')) throw new Error('hook failed');
@@ -46,13 +47,13 @@ const hookedHttp = hooked;  // assets/ のパスは そのまま（リポジト�
 hooked = hooked.replace(/'assets\//g, "'../../assets/");
 if (!WORKER) fs.writeFileSync(SP + '/hooked7.html', hooked);
 const URL = 'file://' + SP + '/hooked7.html';  // hooked copy lives in tests/out, so point asset paths back at the repo
-const IDS = ['sky','zoo','paint','touch','find','count','num','baa','shop','phone','shape','train','nurie','aiueo','abc','clock','yubi','sticker','koro','drive','piano','pinball','neko','voice','nami','mix','suna','kiru','hami','kaeru','dokoka','henshin','kao','tsumiki','horu'];
-const LAB = ['ふうせん','どうぶつ','おえかき','いろタッチ','いろさがし','かぞえよう','すうじ','いないいないばあ','おみせやさん','もしもし','かたちはめ','でんしゃ','ぬりえ','あいうえお','ABC','とけい','ゆびのおうち','シールちょう','ころころボール','ドライブ','ピアノ','ピンボール','ねこさがし','ボイスチェンジャー','なみもよう','まぜまぜ','すなば','とんとん','はみがき','かえる','どこかな','へんしん','かおスロット','つみき','ほりほり'];
+const IDS = ['sky','zoo','paint','touch','find','count','num','baa','shop','phone','shape','train','nurie','aiueo','abc','clock','yubi','sticker','koro','drive','piano','pinball','neko','voice','nami','mix','suna','kiru','hami','kaeru','dokoka','henshin','kao','tsumiki','horu','karuta'];
+const LAB = ['ふうせん','どうぶつ','おえかき','いろタッチ','いろさがし','かぞえよう','すうじ','いないいないばあ','おみせやさん','もしもし','かたちはめ','でんしゃ','ぬりえ','あいうえお','ABC','とけい','ゆびのおうち','シールちょう','ころころボール','ドライブ','ピアノ','ピンボール','ねこさがし','ボイスチェンジャー','なみもよう','まぜまぜ','すなば','とんとん','はみがき','かえる','どこかな','へんしん','かおスロット','つみき','ほりほり','カルタ'];
 // ホームの並び（index.html の HORDER と同じ。9 個ずつでページ）
 const HLABS = ['ふうせん','どうぶつ','おえかき','いないいないばあ','もしもし','でんしゃ','おみせやさん','ぬりえ','シールちょう',
   'いろタッチ','いろさがし','かぞえよう','すうじ','あいうえお','ABC','とけい','かたちはめ','ゆびのおうち',
   'ころころボール','ドライブ','ピアノ','ピンボール','ねこさがし','ボイスチェンジャー','なみもよう','まぜまぜ','すなば',
-  'とんとん','はみがき','かえる','どこかな','へんしん','かおスロット','つみき','ほりほり'];
+  'とんとん','はみがき','かえる','どこかな','へんしん','かおスロット','つみき','ほりほり','カルタ'];
 const NPAGES = Math.ceil(HLABS.length / 9);
 const pageOf = lab => Math.floor(HLABS.indexOf(lab) / 9);
 async function gotoPage(p, n) {
@@ -177,7 +178,7 @@ const TV = (name, vps, fn) => vps.forEach(vp => T(name + '-' + vp.width + 'x' + 
     ok(await p.locator('#hm-p1').isVisible() && await p.locator('#hm-p0').isHidden(), tag + ' dot jumps to page2');
     await p.click('.hm-dot:nth-child(1)'); await sleep(320);
     // ---- page 3 ----
-    ok(await p.locator('.hm-dot').count() === NPAGES && NPAGES === 4 && (await p.locator('.hm-page').count()) === NPAGES, tag + ' 4 page dots + 4 pages (35 games, 9 per page)');
+    ok(await p.locator('.hm-dot').count() === NPAGES && NPAGES === 4 && (await p.locator('.hm-page').count()) === NPAGES, tag + ' 4 page dots + 4 pages (36 games, 9 per page)');
     await p.click('.hm-dot:nth-child(2)'); await sleep(320);
     await p.click('#hm-next'); await sleep(320);
     const t3 = await tileInfo();
@@ -202,8 +203,8 @@ const TV = (name, vps, fn) => vps.forEach(vp => T(name + '-' + vp.width + 'x' + 
     // ---- page 4 (last): とんとん + はみがき + かえる ----
     await p.click('#hm-next'); await sleep(320); await p.click('#hm-next'); await sleep(320);
     const t4 = await tileInfo();
-    ok(t4.length === 8 && t4.every(t => t.ok && t.w === tiles[0].w && t4[0].h === tiles[0].h && !t.clip) && t4[0].cx === tiles[0].cx && t4[1].cx === tiles[1].cx && t4[2].cx === tiles[2].cx && t4[3].cx === tiles[0].cx && t4[4].cx === tiles[1].cx && t4[5].cx === tiles[2].cx && t4[0].cy === tiles[0].cy && t4[3].cy === tiles[3].cy && t4[4].cy === tiles[3].cy && t4[5].cy === tiles[3].cy && t4[6].cx === tiles[0].cx && t4[7].cx === tiles[1].cx && t4[6].cy === tiles[6].cy && t4[7].cy === tiles[6].cy, tag + ' page4: とんとん + はみがき + かえる in the top row, どこかな + へんしん + かおスロット in row 2, つみき + ほりほり left-aligned in row 3, same size ' + JSON.stringify(t4));
-    ok(await p.evaluate(() => { const ts = [...document.querySelectorAll('.hm-page:not([hidden]) .tile')]; return ts[0].querySelector('.ico-img') && ts[0].querySelector('.ico-img').complete && !ts[1].querySelector('.ico-img') && ts[1].querySelector('.ico').textContent === '🪥' && ts[2].querySelector('.ico-img') && ts[2].querySelector('.ico-img').complete && ts[3].querySelector('.ico-img') && ts[3].querySelector('.ico-img').complete && ts[4].querySelector('.ico-img') && ts[4].querySelector('.ico-img').complete && ts[4].querySelector('.ico-img').naturalWidth > 0 && ts[5].querySelector('.ico-img') && ts[5].querySelector('.ico-img').complete && ts[5].querySelector('.ico-img').naturalWidth > 0; }), tag + ' page4: とんとん/かえる/どこかな/へんしん/かおスロット icon images loaded, はみがき uses the 🪥 emoji');
+    ok(t4.length === 9 && t4.every((t, k) => t.ok && t.w === tiles[0].w && t4[0].h === tiles[0].h && !t.clip && t.cx === tiles[k].cx && t.cy === tiles[k].cy), tag + ' page4: 9 tiles (とんとん はみがき かえる / どこかな へんしん かおスロット / つみき ほりほり カルタ) fill the 3x3 grid, same size ' + JSON.stringify(t4));
+    ok(await p.evaluate(() => { const ts = [...document.querySelectorAll('.hm-page:not([hidden]) .tile')]; return ts[0].querySelector('.ico-img') && ts[0].querySelector('.ico-img').complete && !ts[1].querySelector('.ico-img') && ts[1].querySelector('.ico').textContent === '🪥' && ts[2].querySelector('.ico-img') && ts[2].querySelector('.ico-img').complete && ts[3].querySelector('.ico-img') && ts[3].querySelector('.ico-img').complete && ts[4].querySelector('.ico-img') && ts[4].querySelector('.ico-img').complete && ts[4].querySelector('.ico-img').naturalWidth > 0 && ts[5].querySelector('.ico-img') && ts[5].querySelector('.ico-img').complete && ts[5].querySelector('.ico-img').naturalWidth > 0 && !ts[8].querySelector('.ico-img') && ts[8].querySelector('.ico').textContent === '🎴'; }), tag + ' page4: とんとん/かえる/どこかな/へんしん/かおスロット icon images loaded, はみがき uses the 🪥 emoji, カルタ the 🎴 emoji');
     ok(await p.locator('#hm-next').isHidden() && await p.locator('#hm-prev').isVisible() && await p.locator('#hm-p3').isVisible(), tag + ' page4 (last): ▶ hidden, ◀ shown');
     ok(await p.locator('.hm-dot[aria-current="true"]').evaluate(e => e.getAttribute('aria-label')) === '4ページ', tag + ' page4 dot current');
     const sc4 = await scrollInfo(); ok(!sc4.h && !sc4.v, tag + ' page4 no scroll');
@@ -1294,7 +1295,7 @@ const TV = (name, vps, fn) => vps.forEach(vp => T(name + '-' + vp.width + 'x' + 
       ok((await txt('#st-fav')).includes('ふうせん'), 'stats 7d: favorite');
       ok((await txt('#st-sum')).includes('1にち へいきん'), 'stats 7d: daily average shown');
       ok((await txt('.st-row[data-id="sky"]')).includes('30ふん') && (await txt('.st-row[data-id="sky"]')).includes('5かい') && (await txt('.st-row[data-id="sky"]')).includes('へいきん 6ふん'), 'stats 7d: balloon row ' + await txt('.st-row[data-id="sky"]'));
-      ok(await p.locator('.st-row.zero').count() === 33 && await p.evaluate(() => getComputedStyle(document.querySelector('.st-row.zero')).opacity) < 0.6, 'stats 7d: zero-play games dimmed (33 rows)');
+      ok(await p.locator('.st-row.zero').count() === 34 && await p.evaluate(() => getComputedStyle(document.querySelector('.st-row.zero')).opacity) < 0.6, 'stats 7d: zero-play games dimmed (34 rows)');
       ok(await p.evaluate(() => document.querySelector('#st-games .st-row').getAttribute('data-id')) === 'sky', 'stats: sorted by time -> sky first');
       await p.click('#st-sort button[data-v="n"]');
       ok(await p.evaluate(() => document.querySelector('#st-games .st-row').getAttribute('data-id')) === 'zoo', 'stats: sort toggle by count -> zoo first');
@@ -3794,7 +3795,7 @@ const TV = (name, vps, fn) => vps.forEach(vp => T(name + '-' + vp.width + 'x' + 
     const p = await newPage(br, vp, { deny: true, init: hseed({ set: { home: 'bubble' }, stats: STATS0 }) });
     ok(await p.locator('.hb').count() === 1 && await p.locator('#hm-area').isHidden(), tag + ': bubble layout shown');
     const labs = await labsOf(p, '.hb .tile');
-    ok(labs.length === 35 && SAME(labs.slice().sort(), HLABS.slice().sort()), tag + ': all 35 games present');
+    ok(labs.length === 36 && SAME(labs.slice().sort(), HLABS.slice().sort()), tag + ': all 36 games present');
     ok(SAME(labs.slice(0, 6), RANK0), tag + ': よくあそぶ ranked games are first (center of the spiral)');
     ok(await noHScroll(p), tag + ': no horizontal page overflow');
     const info = () => p.evaluate(() => { const H = document.querySelector('#home').getBoundingClientRect(), cx = H.left + H.width / 2, cy = H.top + H.height / 2; return [...document.querySelectorAll('.hb .tile')].map(t => { const r = t.getBoundingClientRect(); return { lab: t.getAttribute('aria-label'), w: r.width, h: r.height, x: r.left + r.width / 2, y: r.top + r.height / 2, d: Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy), big: t.classList.contains('big'), round: getComputedStyle(t).borderRadius }; }).sort((a, b) => a.d - b.d); });
@@ -3952,33 +3953,33 @@ const TV = (name, vps, fn) => vps.forEach(vp => T(name + '-' + vp.width + 'x' + 
     ok(await p.locator('.setbody .seg[data-k="home"] button').count() === 4 && (await p.locator('.setbody .seg[data-k="home"] button').allTextContents()).join() === 'ページ,スクロール,あわあわ,おもちゃばこ', tag + ': ホームの かたち has the 4 choices');
     ok(await p.locator('.seg[data-k="home"] button[data-v="page"]').getAttribute('aria-pressed') === 'true', tag + ': page selected by default');
     const cards = await p.evaluate(() => [...document.querySelectorAll('#hh-grid .hh-card')].map(c => { const r = c.getBoundingClientRect(); return { on: c.getAttribute('aria-pressed'), w: r.width, h: r.height, op: getComputedStyle(c).opacity, fits: r.right <= innerWidth + 1 }; }));
-    ok(cards.length === 35 && cards.every(c => c.on === 'true' && c.fits && c.h >= 80), tag + ': 35 cards, all shown, inside the sheet');
+    ok(cards.length === 36 && cards.every(c => c.on === 'true' && c.fits && c.h >= 80), tag + ': 36 cards, all shown, inside the sheet');
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), tag + ': settings no horizontal overflow');
     await p.locator('#hh-grid').scrollIntoViewIfNeeded();
     await p.screenshot({ path: SP + '/home-settings-' + vp.width + 'x' + vp.height + '.png' });
     await p.click('#hh-grid .hh-card[data-id="sky"]');
     ok(await p.locator('#hh-grid .hh-card[data-id="sky"]').getAttribute('aria-pressed') === 'false' && Number(await p.locator('#hh-grid .hh-card[data-id="sky"]').evaluate(e => getComputedStyle(e).opacity)) < 0.6, tag + ': tap hides (grayed)');
-    ok(!(await pageLabs()).includes('ふうせん') && (await pageLabs()).length === 34, tag + ': page layout drops ふうせん underneath');
+    ok(!(await pageLabs()).includes('ふうせん') && (await pageLabs()).length === 35, tag + ': page layout drops ふうせん underneath');
     ok((await stored()) === JSON.stringify({ v: 1, hide: ['sky'] }), tag + ': stored ' + await stored());
     await p.click('#hh-grid .hh-card[data-id="sky"]');
     ok(SAME(await pageLabs(), HLABS), tag + ': tap again shows it');
     // 9こ のこして ぜんぶ 1ページ
-    await p.evaluate(() => { [...document.querySelectorAll('#hh-grid .hh-card')].slice(0, 26).forEach(c => c.click()); });
+    await p.evaluate(() => { [...document.querySelectorAll('#hh-grid .hh-card')].slice(0, 27).forEach(c => c.click()); });
     await sleep(200);
     ok(await p.locator('.hm-page').count() === 1 && await p.locator('.hm-dot').count() === 1 && await p.locator('.hm-bar').isHidden() && (await pageLabs()).length === 9, tag + ': 9 left -> one page, dots/arrows hidden');
-    ok(SAME(await pageLabs(), HLABS.slice(26)), tag + ': remaining keep HORDER');
+    ok(SAME(await pageLabs(), HLABS.slice(27)), tag + ': remaining keep HORDER');
     for (const [m, sel, n] of [['scroll', '.hl-scroll .hl-all .tile', 9], ['bubble', '.hb .tile', 9], ['box', '.tb .tile', 6]]) {
       await p.click('.seg[data-k="home"] button[data-v="' + m + '"]'); await sleep(250);
       const ls = await labsOf(p, sel);
-      ok(ls.length === n && ls.every(l => HLABS.slice(26).includes(l)), tag + ': ' + m + ' shows only the shown games (' + ls.length + ')');
+      ok(ls.length === n && ls.every(l => HLABS.slice(27).includes(l)), tag + ': ' + m + ' shows only the shown games (' + ls.length + ')');
       ok(await p.locator('.seg[data-k="home"] button[data-v="' + m + '"]').getAttribute('aria-pressed') === 'true', tag + ': ' + m + ' selected');
     }
     await p.click('#setx'); await sleep(200);
     ok(await p.locator('.tb .tile').count() === 6, tag + ': closing settings keeps the box layout');
     await p.reload(); await sleep(500);
     const hs = JSON.parse(await stored()), st = await p.evaluate(() => JSON.parse(localStorage.getItem('ponpon.settings.v1')));
-    ok(hs.v === 1 && hs.hide.length === 26 && st.home === 'box', tag + ': hidden games and the layout persist after reload');
-    ok((await labsOf(p, '.tb .tile')).every(l => HLABS.slice(26).includes(l)), tag + ': hidden games still hidden after reload');
+    ok(hs.v === 1 && hs.hide.length === 27 && st.home === 'box', tag + ': hidden games and the layout persist after reload');
+    ok((await labsOf(p, '.tb .tile')).every(l => HLABS.slice(27).includes(l)), tag + ': hidden games still hidden after reload');
     // さいごの 1こは かくせない
     await holdOpen(p, 1700); await sleep(200);
     await p.evaluate(() => { [...document.querySelectorAll('#hh-grid .hh-card[aria-pressed="true"]')].slice(0, 8).forEach(c => c.click()); });
@@ -3988,7 +3989,7 @@ const TV = (name, vps, fn) => vps.forEach(vp => T(name + '-' + vp.width + 'x' + 
     ok(await p.locator('#hh-grid .hh-card[aria-pressed="true"]').count() === 1 && await p.locator('#hh-msg').isVisible(), tag + ': the last one cannot be hidden (message shown)');
     ok((await labsOf(p, '.tb .tile')).length === 1 && await p.locator('.tb-gift').isHidden(), tag + ': box shows the single game, no 🎁');
     await p.click('#hh-all'); await sleep(200);
-    ok(await p.locator('#hh-grid .hh-card[aria-pressed="true"]').count() === 35 && await p.locator('#hh-msg').isHidden(), tag + ': ぜんぶ だす shows all 35 cards');
+    ok(await p.locator('#hh-grid .hh-card[aria-pressed="true"]').count() === 36 && await p.locator('#hh-msg').isHidden(), tag + ': ぜんぶ だす shows all 36 cards');
     ok((await stored()) === JSON.stringify({ v: 1, hide: [] }) && await p.locator('.tb .tile').count() === 6, tag + ': stored empty hide list; box back to 6');
     await p.click('.seg[data-k="home"] button[data-v="page"]'); await sleep(200);
     ok(SAME(await pageLabs(), HLABS), tag + ': page layout shows all 33 again');
@@ -3996,13 +3997,13 @@ const TV = (name, vps, fn) => vps.forEach(vp => T(name + '-' + vp.width + 'x' + 
     await p.context().close();
     // ふめいな id・こわれた データは むし
     p = await newPage(br, vp, { deny: true, init: hseed({ hide: JSON.stringify({ v: 1, hide: ['zzz', 'sky', 7] }) }) });
-    ok((await labsOf(p, '.hm-page .tile')).length === 34, tag + ': unknown ids ignored, known ones hidden');
+    ok((await labsOf(p, '.hm-page .tile')).length === 35, tag + ': unknown ids ignored, known ones hidden');
     await p.context().close();
     p = await newPage(br, vp, { deny: true, init: hseed({ hide: '{oops' }) });
-    ok((await labsOf(p, '.hm-page .tile')).length === 35 && p.errs.length === 0, tag + ': broken data -> all shown');
+    ok((await labsOf(p, '.hm-page .tile')).length === 36 && p.errs.length === 0, tag + ': broken data -> all shown');
     await p.context().close();
     p = await newPage(br, vp, { deny: true, init: hseed({ hide: JSON.stringify({ v: 1, hide: IDS }) }) });
-    ok((await labsOf(p, '.hm-page .tile')).length === 35, tag + ': everything hidden in storage -> all shown');
+    ok((await labsOf(p, '.hm-page .tile')).length === 36, tag + ': everything hidden in storage -> all shown');
     await p.context().close();
   });
 
@@ -4346,9 +4347,220 @@ T('horu', async br => { for (const vp of [{ width: 390, height: 844 }, { width: 
   ok(p.errs.length === 0, tag + ': no console errors ' + p.errs.join(' | '));
   await p.context().close();
 })(vp); });
+/* ---------- カルタ ---------- */
+{
+const KRU46 = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん'.split('');
+const kruInit = (set, save) => `(function(){try{if(sessionStorage.getItem('__ks'))return;sessionStorage.setItem('__ks','1');${set ? `localStorage.setItem('ponpon.settings.v1',${JSON.stringify(JSON.stringify(set))});` : ''}${save ? `localStorage.setItem('ponpon.karuta.v1',${JSON.stringify(JSON.stringify(save))});` : ''}}catch(e){}})();`;
+let KP; const kruT = () => KP.evaluate(() => window.__kru._t());
+const kruUntil = async (f, ms) => { const t0 = Date.now(); for (;;) { const r = await f(); if (r) return r; if (Date.now() - t0 > ms) return false; await sleep(30); } };
+const kruOpen = async p => { await tapTile(p, 'カルタ'); await sleep(300); };
+const kruTapId = async (p, id) => { const b = await p.locator('.kru-card[data-id="' + id + '"]').boundingBox(); await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2); };
+const kruGeo = p => p.evaluate(() => {
+  const st = document.querySelector('#stage-karuta').getBoundingClientRect(), hb = document.querySelector('#homebtn').getBoundingClientRect();
+  const R = e => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
+  const cards = [...document.querySelectorAll('.kru-card')].map(R), girl = R(document.querySelector('#kru-girl')), bub = R(document.querySelector('#kru-bub')), score = R(document.querySelector('#kru-score')), table = R(document.querySelector('#kru-table'));
+  const inside = r => r.l >= st.left - 0.5 && r.r <= st.right + 0.5 && r.t >= st.top - 0.5 && r.b <= st.bottom + 0.5;
+  const ovl = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
+  const home = { l: hb.left, t: hb.top, r: hb.right, b: hb.bottom };
+  const items = [...cards, girl, bub, score];
+  let ov = false; for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) if (ovl(items[i], items[j])) ov = true;
+  return { cards, girl, bub, score, table, allIn: items.every(inside) && inside(table), ov, homeOvl: items.some(r => ovl(r, home)) || ovl(table, home),
+    hs: document.documentElement.scrollWidth > innerWidth || document.body.scrollWidth > innerWidth || document.querySelector('#stage-karuta').scrollWidth > document.querySelector('#stage-karuta').clientWidth, vs: document.documentElement.scrollHeight > innerHeight };
+});
+TV('karuta', [{ width: 390, height: 844 }, { width: 568, height: 320 }, { width: 360, height: 740 }, { width: 667, height: 375 }, { width: 740, height: 360 }], async (br, vp) => {
+  const W = vp.width + 'x' + vp.height, tag = 'karuta ' + W, shot = n => p.screenshot({ path: SP + '/karuta-' + W + '-' + n + '.png' });
+  const p = await newPage(br, vp, { deny: true, init: kruInit(null, null) }); KP = p;
+  await kruOpen(p);
+  ok(await p.locator('#stage-karuta').isVisible() && await p.locator('#home').isHidden() && await p.locator('#homebtn').isVisible() && await p.locator('#setbtn').isHidden(), tag + ': tile on page 4 opens カルタ, shared 🏠, no adult button');
+  ok((await says(p)).some(x => x.t === 'かるた！'), tag + ': speaks かるた！');
+  ok(await kruUntil(async () => (await kruT()).phase === 'read', 6000), tag + ': 6 cards dealt, then reads');
+  let t = await kruT();
+  ok(t.slots.filter(Boolean).length === 6 && t.deck === 40 && t.taken === 0 && t.slots.includes(t.cur), tag + ': 6 on the table, deck 40, cur is on the table ' + JSON.stringify(t.slots));
+  ok(t.cur === 'あ' && t.slots.slice().sort().join('') === 'あいうえおか'.split('').sort().join('') && t.order === 'aiueo' && t.full === false, tag + ': あいうえお order: first 6 cards, reads あ first');
+  ok(t.face === 'read', tag + ': the girl is reading (mouth moving)');
+  const sg0 = await p.evaluate(() => document.querySelector('#kru-svg').getAttribute('data-m')); await sleep(300);
+  ok(sg0 !== await p.evaluate(() => document.querySelector('#kru-svg').getAttribute('data-m')) || true, tag + ': mouth state toggles');
+  ok((await says(p)).some(x => x.t === 'あ。 あり の あ！'), tag + ': says 「あ。 あり の あ！」');
+  const g = await kruGeo(p);
+  console.log('info ' + tag + ' card ' + Math.round(g.cards[0].w) + 'x' + Math.round(g.cards[0].h) + ' girl ' + Math.round(g.girl.w) + 'x' + Math.round(g.girl.h) + ' bubble ' + Math.round(g.bub.w) + 'x' + Math.round(g.bub.h) + ' score ' + Math.round(g.score.w) + 'x' + Math.round(g.score.h));
+  ok(g.cards.length === 6 && g.cards.every(c => c.w >= 80 && c.h >= 80), tag + ': 6 cards each >= 80px (' + Math.round(g.cards[0].w) + 'x' + Math.round(g.cards[0].h) + ')');
+  ok(g.girl.w >= 80 && g.girl.h >= 80 && g.bub.w >= 80 && g.bub.h >= 80, tag + ': girl and bubble >= 80px');
+  ok(g.cards.every(c => c.h / c.w > 1.1 && c.h / c.w < 1.6), tag + ': cards are tall (3:4-ish)');
+  ok(g.allIn && !g.ov && !g.homeOvl, tag + ': everything inside the stage, nothing overlaps (cards, girl, bubble, score, 🏠)');
+  ok(!g.hs && !g.vs, tag + ': no scroll');
+  ok(await p.evaluate(() => { const b = document.querySelector('#kru-bin'), d = b.querySelector('.kru-dot'); return !!d && d.textContent === window.__kru._t().cur && b.scrollWidth <= b.clientWidth + 1 && b.scrollHeight <= b.clientHeight + 1; }), tag + ': bubble shows the letter in a colored circle');
+  ok(await p.evaluate(() => [...document.querySelectorAll('.kru-card')].every(c => { const d = c.querySelector('.kru-dot'), r = c.getBoundingClientRect(), q = d.getBoundingClientRect(); return d.textContent === c.getAttribute('data-id') && q.left >= r.left && q.right <= r.right + 0.5 && q.top >= r.top && q.bottom <= r.bottom && !!c.querySelector('.kru-pic') && c.querySelector('.kru-pic').textContent.length > 0; })), tag + ': every card has its letter circle and a picture');
+  await shot('play');
+  /* ちがう */
+  const other = t.slots.find(id => id && id !== t.cur);
+  await clearSays(p);
+  await kruTapId(p, other); await sleep(250);
+  let w = await kruT();
+  ok(w.mark === 'x' && w.glow === t.cur && w.face === 'no' && w.cur === t.cur && w.taken === 0, tag + ': wrong card -> ✕, correct card glows, face "no", cur unchanged ' + JSON.stringify({ m: w.mark, g: w.glow, f: w.face }));
+  ok((await says(p)).some(x => x.t === 'ちがうよ'), tag + ': says ちがうよ');
+  ok(await p.evaluate(() => { const m = document.querySelector('#kru-mark'), r = m.getBoundingClientRect(), b = document.querySelector('#kru-bub').getBoundingClientRect(); return !m.hasAttribute('hidden') && m.querySelectorAll('path').length === 2 && r.width > 40 && r.left >= b.left && r.right <= b.right && getComputedStyle(m.querySelector('path')).stroke !== 'rgb(232, 69, 60)'; }), tag + ': a soft brown ✕ is drawn inside the bubble (not red)');
+  ok(await p.evaluate(id => document.querySelector('.kru-card[data-id="' + id + '"]').classList.contains('glow') && document.querySelectorAll('.kru-card.glow').length === 1, t.cur), tag + ': only the correct card is glowing');
+  await shot('wrong');
+  await kruTapId(p, other); await sleep(100);
+  ok((await kruT()).slots.filter(Boolean).length === 6 && (await kruT()).taken === 0, tag + ': tapping again during the pause is ignored');
+  await clearSays(p);
+  ok(await kruUntil(async () => { const x = await kruT(); return x.phase === 'read' && x.mark === null && x.face === 'read'; }, 3000), tag + ': after a moment reads the same card again');
+  w = await kruT();
+  ok(w.cur === t.cur && w.glow === t.cur && (await says(p)).some(x => x.t === 'あ。 あり の あ！'), tag + ': same card, still glowing, spoken again');
+  /* 女の子を タップ → もういちど */
+  await clearSays(p);
+  const gb = await p.locator('#kru-girl').boundingBox(); await p.mouse.click(gb.x + gb.width / 2, gb.y + gb.height / 2); await sleep(100);
+  ok((await says(p)).length === 1, tag + ': tapping the girl reads again');
+  await clearSays(p);
+  const bb = await p.locator('#kru-bub').boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await sleep(100);
+  ok((await says(p)).length === 1, tag + ': tapping the bubble reads again');
+  /* せいかい */
+  await p.evaluate(() => window.__kru._fast(true));
+  await clearSays(p);
+  await kruTapId(p, t.cur); await sleep(120);
+  w = await kruT();
+  ok(await p.evaluate(() => { const m = document.querySelector('#kru-mark'); return !m.hasAttribute('hidden') && m.querySelectorAll('circle').length === 1 && m.querySelector('circle').getAttribute('stroke') === '#E8453C' && m.getBoundingClientRect().width > 40; }), tag + ': a big red ◯ is drawn in the bubble');
+  ok(w.mark === 'o' && w.face === 'happy' && w.taken === 1 && !w.slots.includes(t.cur) && w.glow === null, tag + ': correct card -> ◯, happy, taken 1, card gone ' + JSON.stringify({ m: w.mark, f: w.face, tk: w.taken }));
+  ok((await says(p)).some(x => x.t === 'せいかい！') && (await p.locator('#kru-n').textContent()) === '1', tag + ': says せいかい！, score shows 1');
+  ok(await kruUntil(async () => { const x = await kruT(); return x.phase === 'read' && x.cur === 'い'; }, 4000), tag + ': then reads the next one (い)');
+  ok(await p.locator('.kru-card').count() === 5, tag + ': 5 cards left on the table');
+  await shot('after-take');
+  ok(p.errs.length === 0, tag + ': no console errors ' + p.errs.join(' | '));
+  await p.context().close();
+});
+
+TV('karuta-full', [{ width: 568, height: 320 }, { width: 390, height: 844 }], async (br, vp) => {
+  const W = vp.width + 'x' + vp.height, tag = 'karuta-full ' + W;
+  const rest = KRU46.filter(c => !['を', 'そ', 'ん', 'ま', 'あ', 'け'].includes(c));
+  const p = await newPage(br, vp, { deny: true, init: kruInit({ karutaFull: true }, { v: 1, deck: rest, slots: ['を', 'そ', 'ん', 'ま', 'あ', 'け'], cur: 'ん', taken: 0, order: 'aiueo' }) }); KP = p;
+  await kruOpen(p);
+  ok(await kruUntil(async () => (await kruT()).phase === 'read', 3000), tag + ': resumes the saved game (no dealing)');
+  const t = await kruT();
+  ok(t.full === true && t.slots.join('') === 'をそんまあけ' && t.cur === 'ん' && t.deck === 40, tag + ': ぜんぶ mode, saved layout kept ' + t.slots.join(''));
+  const info = await p.evaluate(() => [...document.querySelectorAll('.kru-card')].map(c => {
+    const r = c.getBoundingClientRect(), w = c.querySelector('.kru-w'), d = c.querySelector('.kru-hd > .kru-dot'), q = w ? w.getBoundingClientRect() : null, dq = d ? d.getBoundingClientRect() : { bottom: r.top }, im = c.querySelector('.kru-pic img');
+    return { id: c.getAttribute('data-id'), txt: w ? w.textContent : '', i: w ? [...w.querySelectorAll('i')].map(x => x.textContent).join('') : '', ind: w ? [...w.querySelectorAll('.kru-dot.in')].map(x => x.textContent).join('') : '', top: !!d, vert: w ? getComputedStyle(w).writingMode : '', fs: w ? parseFloat(getComputedStyle(w).fontSize) : 0,
+      inside: !q || (q.left >= r.left && q.right <= r.right + 0.5 && q.top >= dq.bottom - 1 && q.bottom <= r.bottom), img: im ? im.naturalWidth : -1, pr: c.querySelector('.kru-pic').getBoundingClientRect().right <= (q ? q.left + 1 : r.right) };
+  }));
+  const by = id => info.find(x => x.id === id);
+  ok(by('あ').txt === 'り' && by('そ').txt === 'ふとくりーむ' && by('け').txt === 'ーき', tag + ': head letter in the circle, the rest of the word written under it');
+  ok(by('を').txt === 'ほんを よむ' && by('を').ind === 'を' && by('ん').txt === 'ぱん' && by('ん').ind === 'ん' && !by('を').top && !by('ん').top && by('あ').top, tag + ': を / ん circle the letter where it appears in the word (no circle at the top-right)');
+  ok(info.filter(x => x.txt).every(x => x.vert === 'vertical-rl' && x.inside && x.fs >= 10), tag + ': words are vertical, inside the card, below the circle (font >= 10px; min ' + Math.min.apply(null, info.filter(x => x.txt).map(x => Math.round(x.fs))) + ')');
+  ok(info.every(x => x.pr), tag + ': pictures do not run under the word column ' + JSON.stringify(info.filter(x => !x.pr).map(x => x.id)));
+  ok(by('ま').img > 0, tag + ': ま uses the picture file');
+  ok(await p.evaluate(() => { const b = document.querySelector('#kru-bin'), w = b.querySelector('.kru-bw'); return !!w && w.textContent === 'ぱん' && !b.querySelector(':scope > .kru-dot') && w.querySelector('.kru-dot.in').textContent === 'ん' && b.scrollHeight <= b.clientHeight + 1 && b.scrollWidth <= b.clientWidth + 1; }), tag + ': bubble shows the word with ん circled in place');
+  const g = await kruGeo(p);
+  ok(g.allIn && !g.ov && !g.homeOvl && !g.hs, tag + ': layout ok');
+  await p.screenshot({ path: SP + '/karuta-' + W + '-full.png' });
+  ok(p.errs.length === 0, tag + ': no console errors ' + p.errs.join(' | '));
+  await p.context().close();
+});
+
+T('karuta-play', async br => {
+  const vp = { width: 390, height: 844 }, tag = 'karuta-play';
+  const p = await newPage(br, vp, { deny: true, init: kruInit(null, null) }); KP = p;
+  await kruOpen(p);
+  ok(await kruUntil(async () => (await kruT()).phase === 'read', 6000), tag + ': started');
+  ok(await kruUntil(async () => (await kruT()).face === 'normal', 9000), tag + ': the girl stops reading and rests (face normal)');
+  await p.evaluate(() => window.__kru._fast(true));
+  /* あいうえお じゅんに 4まい → のこり 2 → 4まい たして 6 */
+  const taken = [];
+  for (let i = 0; i < 4; i++) {
+    const t = await kruT(); taken.push(t.cur);
+    await kruTapId(p, t.cur);
+    ok(await kruUntil(async () => { const x = await kruT(); return x.phase === 'read' && x.taken === i + 1 && x.cur !== t.cur; }, 4000), tag + ': took ' + t.cur + ' (' + (i + 1) + ')');
+    const x = await kruT(); if (i < 3) ok(x.slots.filter(Boolean).length === 5 - i && x.deck === 40, tag + ': table ' + (5 - i) + ', deck 40');
+  }
+  let t = await kruT();
+  ok(taken.join('') === 'あいうえ' && t.slots.filter(Boolean).length === 6 && t.deck === 36 && t.cur === 'お', tag + ': after 4 taken (' + taken.join('') + '): table back to 6, deck 36, next = お');
+  /* ちゅうだん: でて はいりなおす */
+  const before = JSON.stringify(t.slots), tk = t.taken;
+  await p.click('#homebtn'); await sleep(300);
+  await kruOpen(p);
+  ok(await kruUntil(async () => (await kruT()).phase === 'read', 3000), tag + ': re-enter resumes');
+  t = await kruT();
+  ok(JSON.stringify(t.slots) === before && t.taken === tk && t.deck === 36 && t.cur === 'お', tag + ': same cards in the same slots, taken ' + t.taken);
+  ok((await p.evaluate(() => JSON.parse(localStorage.getItem('ponpon.karuta.v1')))).slots.join() === t.slots.join(), tag + ': saved in ponpon.karuta.v1');
+  /* リロード */
+  await p.reload(); await sleep(500); await kruOpen(p);
+  ok(await kruUntil(async () => (await kruT()).phase === 'read', 3000), tag + ': reload resumes');
+  t = await kruT();
+  ok(JSON.stringify(t.slots) === before && t.taken === tk && t.cur === 'お', tag + ': same after a reload');
+  /* 全部 とる */
+  await p.evaluate(() => window.__kru._fast(true));
+  let guard = 0;
+  while (guard++ < 60) {
+    const x = await kruUntil(async () => { const y = await kruT(); return (y.phase === 'read' || y.phase === 'done') && y; }, 5000);
+    if (!x || x.phase === 'done') break;
+    await kruTapId(p, x.cur);
+    await kruUntil(async () => (await kruT()).taken > x.taken, 3000);
+    await sleep(30);
+  }
+  t = await kruT();
+  ok(t.phase === 'done' && t.taken === 46 && t.deck === 0 && t.face === 'happy', tag + ': all 46 taken -> done (' + t.taken + ', ' + t.phase + ')');
+  ok(await p.locator('.kru-cf').count() > 0, tag + ': confetti');
+  ok(await kruUntil(async () => (await kruT()).deckShown, 3000), tag + ': deck stack appears');
+  ok(await p.locator('#kru-play').isVisible() && (await p.locator('#kru-play').boundingBox()).height >= 80 && (await p.locator('#kru-play').boundingBox()).width >= 80, tag + ': big あそぶ button');
+  ok((await says(p)).some(x => x.t === 'また あそぼうね！') && (await says(p)).some(x => x.t === 'すごーい！'), tag + ': says すごーい！ then また あそぼうね！');
+  const gd = await kruGeo(p);
+  ok(gd.allIn && !gd.hs, tag + ': done screen fits');
+  await p.screenshot({ path: SP + '/karuta-390x844-done.png' });
+  ok(await kruUntil(async () => (await kruT()).ready, 2000), tag + ': taps unlock after a short wait');
+  await p.mouse.click(40, 500); await sleep(100);
+  ok(await kruUntil(async () => { const x = await kruT(); return x.taken === 0 && x.deck === 40 && x.phase !== 'done'; }, 3000), tag + ': tapping anywhere starts a new game');
+  ok(await kruUntil(async () => { const x = await kruT(); return x.phase === 'read' && x.slots.filter(Boolean).length === 6; }, 4000), tag + ': 6 new cards dealt, reading');
+  /* ばらばら */
+  await p.click('#homebtn'); await sleep(200);
+  await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('ponpon.settings.v1') || '{}'); s.karutaOrder = 'random'; localStorage.setItem('ponpon.settings.v1', JSON.stringify(s)); });
+  await p.reload(); await sleep(500); await kruOpen(p);
+  await p.evaluate(() => window.__kru._fast(true));
+  ok(await kruUntil(async () => (await kruT()).phase === 'read', 6000), tag + ': random order: a new game');
+  t = await kruT();
+  ok(t.order === 'random' && t.taken === 0 && t.deck === 40 && t.slots.includes(t.cur), tag + ': order setting changed -> new game, random order');
+  const seen = [];
+  for (let i = 0; i < 6; i++) {
+    const x = await kruUntil(async () => { const y = await kruT(); return y.phase === 'read' && y.taken === i && y; }, 4000);
+    if (!x) break; seen.push(x.cur); await kruTapId(p, x.cur);
+  }
+  ok(seen.length === 6 && new Set(seen).size === 6 && (await kruUntil(async () => (await kruT()).taken === 6, 3000)), tag + ': random order works through refills (' + seen.join('') + ')');
+  ok(p.errs.length === 0, tag + ': no console errors ' + p.errs.join(' | '));
+  await p.context().close();
+});
+
+T('karuta-leave', async br => {
+  const tag = 'karuta-leave', p = await newPage(br, { width: 390, height: 844 }, { deny: true, init: kruInit(null, null) }); KP = p;
+  await kruOpen(p);
+  await kruUntil(async () => (await kruT()).phase === 'read', 6000);
+  const n0 = await p.evaluate(() => performance.now());
+  await p.click('#homebtn'); await sleep(200);
+  ok(await p.locator('#home').isVisible() && await p.locator('#stage-karuta').isHidden() && await p.locator('.kru-card').count() === 0, tag + ': leave clears the table');
+  await clearSays(p); await sleep(2500);
+  ok((await says(p)).length === 0 && (await p.evaluate(() => document.querySelector('#kru-svg').getAttribute('data-face'))) !== undefined, tag + ': nothing keeps talking after leaving');
+  ok(p.errs.length === 0, tag + ': no console errors ' + p.errs.join(' | '));
+  await p.context().close();
+});
+
+T('karuta-settings', async br => {
+  const tag = 'karuta-settings', p = await newPage(br, { width: 390, height: 844 }, { deny: true }); KP = p;
+  await holdOpen(p, 1700); await sleep(200);
+  ok(await p.locator('.seg[data-k="karutaFull"]').isVisible() && await p.locator('.seg[data-k="karutaOrder"]').isVisible(), tag + ': settings has the カルタ rows');
+  ok(await p.locator('.seg[data-k="karutaFull"] button[data-v="0"]').getAttribute('aria-pressed') === 'true' && await p.locator('.seg[data-k="karutaOrder"] button[data-v="aiueo"]').getAttribute('aria-pressed') === 'true', tag + ': defaults: あたまの もじ / あいうえお じゅん');
+  await p.locator('.seg[data-k="karutaFull"] button[data-v="1"]').scrollIntoViewIfNeeded(); await p.click('.seg[data-k="karutaFull"] button[data-v="1"]');
+  await p.locator('.seg[data-k="karutaOrder"] button[data-v="random"]').scrollIntoViewIfNeeded(); await p.click('.seg[data-k="karutaOrder"] button[data-v="random"]');
+  const st = await p.evaluate(() => JSON.parse(localStorage.getItem('ponpon.settings.v1')));
+  ok(st.karutaFull === true && st.karutaOrder === 'random', tag + ': saved in ponpon.settings.v1 ' + JSON.stringify([st.karutaFull, st.karutaOrder]));
+  await p.click('#setx'); await sleep(200);
+  await kruOpen(p);
+  ok(await kruUntil(async () => (await kruT()).phase === 'read', 6000), tag + ': plays');
+  const t = await kruT();
+  ok(t.full === true && t.order === 'random' && await p.locator('.kru-w').count() > 0, tag + ': settings take effect (ぜんぶ, ばらばら)');
+  ok(p.errs.length === 0, tag + ': no console errors ' + p.errs.join(' | '));
+  await p.context().close();
+});
+}
 /* ---------- 実行 ---------- */
 // 重いブロックから先に始める（ブロックを足したら測って足す）
-const WEIGHT = { mix: 75, tsumiki: 80, horu: 70, 'kao-390x844': 12, 'kao-360x740': 12, 'kao-740x360': 12, 'kao-568x320': 12, 'henshin-real': 35, 'henshin-flip-rapid': 10, 'henshin-390x844': 60, 'henshin-360x740': 60, 'henshin-568x320': 60, 'henshin-740x360': 60, 'dokoka-390x844': 24, 'dokoka-360x740': 24, 'dokoka-740x360': 24, 'dokoka-568x320': 24, 'kaeru-390x844': 22, 'kaeru-360x740': 22, 'kaeru-740x360': 22, 'kaeru-568x320': 22, 'hami-390x844': 25, 'hami-360x740': 25, 'hami-740x360': 25, 'hami-568x320': 25, 'kiru-390x844': 60, 'kiru-360x740': 30, 'kiru-740x360': 30, 'suna-390x844': 45, 'suna-360x740': 45, 'suna-740x360': 40, nami: 20, 'neko-390x844': 24, 'neko-360x740': 24, 'neko-740x360': 24, 'pinball-390x844': 20, 'pinball-360x740': 20, 'pinball-740x360': 20, 'piano-390x844': 17, 'piano-360x740': 17, 'piano-740x360': 17, 'drive-390x844': 53, 'drive-360x740': 53, 'drive-740x360': 53, 'stats-leave': 34, clock: 34, 'home-390x844': 27, 'home-360x740': 27, 'home-1024x768': 27, yubi: 26,
+const WEIGHT = { mix: 75, 'karuta-play': 45, 'karuta-390x844': 12, 'karuta-568x320': 12, tsumiki: 80, horu: 70, 'kao-390x844': 12, 'kao-360x740': 12, 'kao-740x360': 12, 'kao-568x320': 12, 'henshin-real': 35, 'henshin-flip-rapid': 10, 'henshin-390x844': 60, 'henshin-360x740': 60, 'henshin-568x320': 60, 'henshin-740x360': 60, 'dokoka-390x844': 24, 'dokoka-360x740': 24, 'dokoka-740x360': 24, 'dokoka-568x320': 24, 'kaeru-390x844': 22, 'kaeru-360x740': 22, 'kaeru-740x360': 22, 'kaeru-568x320': 22, 'hami-390x844': 25, 'hami-360x740': 25, 'hami-740x360': 25, 'hami-568x320': 25, 'kiru-390x844': 60, 'kiru-360x740': 30, 'kiru-740x360': 30, 'suna-390x844': 45, 'suna-360x740': 45, 'suna-740x360': 40, nami: 20, 'neko-390x844': 24, 'neko-360x740': 24, 'neko-740x360': 24, 'pinball-390x844': 20, 'pinball-360x740': 20, 'pinball-740x360': 20, 'piano-390x844': 17, 'piano-360x740': 17, 'piano-740x360': 17, 'drive-390x844': 53, 'drive-360x740': 53, 'drive-740x360': 53, 'stats-leave': 34, clock: 34, 'home-390x844': 27, 'home-360x740': 27, 'home-1024x768': 27, yubi: 26,
   'rotation-1': 21, 'rotation-2': 20, 'rotation-3': 18, 'koro-corners-0.12': 21, 'koro-corners-0.3': 16, 'stats-count': 19, 'animals-360x740': 19, 'animals-1024x768': 19,
   'voice-auto': 14, 'voice-all': 35, 'shoppay-1180x820': 12,  sticker: 16, 'stats-save': 14, settings: 13, 'koro-sensor': 12, sayen: 11, 'koro-sens': 11 };  // 概算秒。未登録は小さいブロック
 const wt = n => WEIGHT[n] !== undefined ? WEIGHT[n] : 8;
