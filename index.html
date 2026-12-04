@@ -7091,7 +7091,7 @@
     var body = setSheet.querySelector('.setbody'); if (body) body.scrollTop = 0;
   }
   function closeSettings() {
-    ctStop(); famDisarm(); setSheet.hidden = true; setOpen = false; saveSettings(); if (!cur) homeShow();
+    ctStop(); famDisarm(); setSheet.hidden = true; setOpen = false; saveSettings(); if (!cur) { homeShow(); swReloadMaybe(); }
   }
   $('#setx').addEventListener('click', closeSettings);
   /* おとなの ゲート: ながおしの あと、2けたの たしざんを とけたときだけ openSettings() */
@@ -12531,7 +12531,7 @@
     if (!name) $('#clear').hidden = true;
     statEnter(name);
     if (name) { games[name].el.hidden = false; games[name].enter(); bkArm(); }
-    else homeShow();
+    else { homeShow(); if (swNew) setTimeout(swReloadMaybe, 0); }
   }
   homeBtn.addEventListener('click', function () { audio(); go(null); tone(520, 0.12, 'triangle', 0.1); });
 
@@ -12864,10 +12864,32 @@
   setSheet.addEventListener('click', function (e) { if (!(e.target.closest && e.target.closest('.st-inner'))) stHideTips(); });
   window.addEventListener('resize', function () { if (setOpen) statsRender(); });
 
+  /* あたらしい SW に かわったら、ホームに いる（ゲーム・せってい・ゲートの そとの）ときに よみなおす */
+  var swNew = false;
+  function swReloadMaybe() {
+    if (!swNew || cur || setOpen || !gateEl.hidden) return;
+    swNew = false;
+    try { location.reload(); } catch (e) {}
+  }
   try {
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       window.addEventListener('load', function () {
-        try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {}
+        var swReg = null, swChk = Date.now();
+        try { navigator.serviceWorker.register('sw.js').then(function (r) { swReg = r; }).catch(function () {}); } catch (e) {}
+        /* ホーム画面の アプリは うらから もどっても ページを よみなおさないので、あたらしい えに きりかわらない。
+           → もどったとき（1 ぷんに 1 かいまで）sw.js を たしかめ、あたらしい SW に かわったら ホームに いるときに よみなおす。 */
+        document.addEventListener('visibilitychange', function () {
+          if (document.hidden || !swReg || Date.now() - swChk < 60000) return;
+          swChk = Date.now();
+          try { swReg.update().catch(function () {}); } catch (e) {}
+        });
+        try {
+          var swHad = !!navigator.serviceWorker.controller;
+          navigator.serviceWorker.addEventListener('controllerchange', function () {
+            if (!swHad) { swHad = true; return; }
+            swNew = true; swReloadMaybe();
+          });
+        } catch (e) {}
         /* たんまつに 「けさないで」と たのむ（iOS 17〜 / Chrome。ゆるされなくても なにも しない） */
         try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(function (p) { if (!p) return navigator.storage.persist(); }).catch(function () {}); } catch (e) {}
         /* オンラインなら たりない え を よみなおす */

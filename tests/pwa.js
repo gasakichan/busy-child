@@ -121,8 +121,12 @@ const srvMode = { next: false, broken: '', hits: 0, last: 0 };
     await ctx.setOffline(false);
     // なおったら アップデートが ぜんぶ そろってから きりかわる
     srvMode.broken = '';
+    await pg.evaluate(() => { window.__old = 1; });
     await pg.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r.update()));
     await idle();
+    // あたらしい SW に かわったら ホームでは ページを よみなおす（ホーム画面の アプリで ふるい index.html の ままに ならない）
+    await pg.waitForFunction(() => !window.__old && document.querySelector('#home'), null, { timeout: 10000 }).catch(() => {});
+    ok(await pg.evaluate(() => !window.__old), 'page reloads at home after the new service worker takes over');
     await pg.waitForFunction(n => caches.keys().then(k => !k.includes(n)), cname, { timeout: 10000 }).catch(() => {});
     const keys2 = await pg.evaluate(() => caches.keys());
     ok(keys2.includes('ponpon-test-next') && !keys2.includes(cname), 'good update replaces cache (' + keys2.join(',') + ')');
