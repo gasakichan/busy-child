@@ -3,7 +3,6 @@
 使い方: python3 tools/make-karuta.py girl シート.png   # 2x2: ふつう・くちあき・せいかい・めをとじる
         python3 tools/make-karuta.py cards シート.png  # よこに 2 まい: ふだの おもて（→ ホームの アイコン）・ふだの うら
         python3 tools/make-karuta.py kana シート1.png シート2.png  # ふだの え 46 こ（よむ じゅん: 1 まいめ あ〜ね 24、2 まいめ の〜ん 22）
-        python3 tools/make-karuta.py felt しつかん.png  # テーブルの フェルト
  → assets/karuta/girl-{normal,talk,happy,closed}.webp（4 まいとも おなじ わく。くちぱくで ずれない）
  → assets/ico/karuta.webp（192px）・assets/karuta/back.webp
 元シートは リポジトリに 置かない。キーイングは make-kao.py と 同じ（関数を コピー。make-kao.py は import すると 走るため）。"""
@@ -173,19 +172,11 @@ def kana(p1, p2):
         save(c, os.path.join(AI_DIR, name + '.webp'))
 
 
-def felt(path):
-    im = Image.open(path).convert('RGB')
-    im = im.resize((768, round(768 * im.size[1] / im.size[0])), Image.LANCZOS)
-    os.makedirs(OUT, exist_ok=True)
-    im.save(os.path.join(OUT, 'felt.webp'), 'WEBP', quality=78, method=6)
-    print('assets/karuta/felt.webp', im.size)
-
-
 if __name__ == '__main__':
     a = sys.argv[1:]
     if a[:1] == ['kana'] and len(a) == 3:
         kana(a[1], a[2])
-    elif a[:1] in (['girl'], ['cards'], ['felt']) and len(a) == 2:
-        {'girl': girl, 'cards': cards, 'felt': felt}[a[0]](a[1])
+    elif a[:1] in (['girl'], ['cards']) and len(a) == 2:
+        {'girl': girl, 'cards': cards}[a[0]](a[1])
     else:
         sys.exit(__doc__)

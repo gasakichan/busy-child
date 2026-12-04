@@ -52,7 +52,6 @@ var PRECACHE = ['./', './index.html', './manifest.webmanifest', './icons/icon.sv
   './assets/aiueo/wa.webp',
   './assets/aiueo/wo.webp',
   './assets/aiueo/n.webp',
-  './assets/karuta/felt.webp',
   './assets/kaki/kanjivg.js',
   './assets/tsumiki/three.js',
   './assets/tsumiki/cannon.js',
