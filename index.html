@@ -4580,7 +4580,7 @@
       var c = centerIn(h.el, fxAbc);
       burst(fxAbc, c.x, c.y, { n: 8, emoji: ['✨', '⭐'] });
       abcPop(h, w[1]);
-      if (abcPieces.every(function (x) { return x.placed; })) {
+      if (!abcBusy && abcPieces.every(function (x) { return x.placed; })) {   /* さいごの 2 こを つづけて いれると 2 かい くるので 1 かいだけ */
         abcBusy = true;
         later(abcRoundDone, 650);
       }
