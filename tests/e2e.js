@@ -407,8 +407,11 @@ const TV = (name, vps, fn) => vps.forEach((vp, i) => T(name + '-' + vp.width + '
     await clearSays(p);
     await p.click('.abc-hole[data-l="A"]'); await p.waitForSelector('.abc-hole[data-l="A"].filled');
     ok(await until(async () => (await said(p)).includes('Apple!'), 2000) && /^apple$/i.test((await big(p)).trim()), 'abc: A fits -> Apple! said and shown');
-    for (const l of ['B', 'C', 'D']) { await p.click('.abc-pc[data-l="' + l + '"]:not(.placed)', { force: true }); await p.click('.abc-hole[data-l="' + l + '"]'); await p.waitForSelector('.abc-hole[data-l="' + l + '"].filled'); }
+    await p.click('.abc-pc[data-l="B"]:not(.placed)', { force: true }); await p.click('.abc-hole[data-l="B"]'); await p.waitForSelector('.abc-hole[data-l="B"].filled');
+    for (const l of ['C', 'D']) { await p.click('.abc-pc[data-l="' + l + '"]:not(.placed)', { force: true }); await p.click('.abc-hole[data-l="' + l + '"]'); }   // さいごの 2 こは つづけて（まえは 2 ラウンド すすんだ）
     ok(await until(async () => (await p.locator('.abc-hole[data-l="E"]').count()) === 1, 6000), 'abc: all four placed -> the next four letters (E-H)');
+    await sleep(4500);
+    ok(await p.locator('.abc-hole[data-l="E"]').count() === 1 && await p.locator('.abc-hole[data-l="I"]').count() === 0, 'abc: placing the last two quickly advances only one round (still E-H)');
     await p.screenshot({ path: SP + '/abc.png' });
     await fin(p, 'abc');
   });
