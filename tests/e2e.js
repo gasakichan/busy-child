@@ -270,7 +270,9 @@ const TV = (name, vps, fn) => vps.forEach((vp, i) => T(name + '-' + vp.width + '
     await clearSays(p);
     for (let i = 0; i < 4; i++) await p.locator('#baa .slot').nth(i).click();
     ok(await until(async () => (await p.locator('#baa .slot.open .an .an-img').count()) === 4, 3000), 'baa: 4 animals revealed');
-    const r = await p.evaluate(() => [...document.querySelectorAll('#baa .slot.open')].map(sl => { const im = sl.querySelector('.an .an-img'); return im.complete && im.naturalWidth > 0 && /^[぀-ヿ]+$/.test(sl.querySelector('.nm').textContent); }));
+    const look = () => p.evaluate(() => [...document.querySelectorAll('#baa .slot.open')].map(sl => { const im = sl.querySelector('.an .an-img'); return im.complete && im.naturalWidth > 0 && /^[぀-ヿ]+$/.test(sl.querySelector('.nm').textContent); }));
+    await until(async () => (await look()).every(Boolean), 3000);   // え の よみこみを まつ
+    const r = await look();
     const s = await said(p);
     ok(r.every(Boolean) && s.includes('ばあ！'), 'baa: pictures loaded, names in kana, says ばあ！ ' + JSON.stringify(s.slice(0, 4)));
     await p.screenshot({ path: SP + '/baa.png' });
