@@ -2,6 +2,7 @@
 """カルタ の絵: ChatGPT の マゼンタ背景シートを 切り出して 透過 WebP にする。
 使い方: python3 tools/make-karuta.py girl シート.png   # 2x2: ふつう・くちあき・せいかい・めをとじる
         python3 tools/make-karuta.py cards シート.png  # よこに 2 まい: ふだの おもて（→ ホームの アイコン）・ふだの うら
+        python3 tools/make-karuta.py kana シート1.png シート2.png  # ふだの え 46 こ（よむ じゅん: 1 まいめ あ〜ね 24、2 まいめ の〜ん 22）
  → assets/karuta/girl-{normal,talk,happy,closed}.webp（4 まいとも おなじ わく。くちぱくで ずれない）
  → assets/ico/karuta.webp（192px）・assets/karuta/back.webp
 元シートは リポジトリに 置かない。キーイングは make-kao.py と 同じ（関数を コピー。make-kao.py は import すると 走るため）。"""
@@ -116,7 +117,66 @@ def cards(path):
     save(b, os.path.join(OUT, 'back.webp'))
 
 
+KANA_ROMA = ('a i u e o ka ki ku ke ko sa shi su se so ta chi tsu te to na ni nu ne '
+             'no ha hi fu he ho ma mi mu me mo ya yu yo ra ri ru re ro wa wo n').split()
+AI_DIR = os.path.join(ROOT, 'assets', 'aiueo')
+
+
+def blobs(rgba):
+    """え の かたまりを よむ じゅん（うえの ぎょうから、ひだり → みぎ）で かえす。
+    ちいさい ぶひん（あわ・けむり など）は いちばん ちかい おおきい かたまりに まとめる。"""
+    al = rgba[..., 3] > 40
+    lab, n = ndi.label(ndi.binary_dilation(al, iterations=3))
+    ids = np.arange(1, n + 1)
+    sizes = ndi.sum(al, lab, ids)
+    big = sizes.max()
+    main = [j for j in ids if sizes[j - 1] >= 0.15 * big]
+    small = [j for j in ids if 0.0005 * big <= sizes[j - 1] < 0.15 * big]
+    cm = {j: ndi.center_of_mass(lab == j) for j in main}
+    owner = {j: j for j in main}
+    _, (iy, ix) = ndi.distance_transform_edt(~np.isin(lab, main), return_indices=True)
+    for j in small:
+        ys, xs = np.where(lab == j)
+        owner[j] = lab[iy[ys[0], xs[0]], ix[ys[0], xs[0]]]
+    items = []
+    for j in main:
+        m = al & np.isin(lab, [k for k, o in owner.items() if o == j])
+        ys, xs = np.where(m)
+        y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+        cut = rgba[y0:y1, x0:x1].copy(); cut[..., 3] = np.where(m[y0:y1, x0:x1], cut[..., 3], 0)
+        items.append(((y0 + y1) / 2, (x0 + x1) / 2, y1 - y0, cut))
+    items.sort(key=lambda t: t[0])
+    h = np.median([c[2] for c in items])
+    rows, cur = [], []
+    for it in items:
+        if cur and it[0] - np.mean([c[0] for c in cur]) > 0.45 * h:
+            rows.append(cur); cur = []
+        cur.append(it)
+    rows.append(cur)
+    return [c[3] for r in rows for c in sorted(r, key=lambda t: t[1])]
+
+
+def kana(p1, p2):
+    out = []
+    for p, n in ((p1, 24), (p2, 22)):
+        b = blobs(to_rgba(p))
+        if len(b) != n:
+            sys.exit('%s: え が %d こ（%d こ の はず）' % (p, len(b), n))
+        out += b
+    os.makedirs(AI_DIR, exist_ok=True)
+    for name, cut in zip(KANA_ROMA, out):
+        im = crop(cut, 2)
+        s = 184 / max(im.size)
+        im = im.resize((max(1, round(im.size[0] * s)), max(1, round(im.size[1] * s))), Image.LANCZOS)
+        c = Image.new('RGBA', (192, 192), (0, 0, 0, 0)); c.paste(im, ((192 - im.size[0]) // 2, (192 - im.size[1]) // 2), im)
+        save(c, os.path.join(AI_DIR, name + '.webp'))
+
+
 if __name__ == '__main__':
-    if len(sys.argv) != 3 or sys.argv[1] not in ('girl', 'cards'):
+    a = sys.argv[1:]
+    if a[:1] == ['kana'] and len(a) == 3:
+        kana(a[1], a[2])
+    elif a[:1] in (['girl'], ['cards']) and len(a) == 2:
+        {'girl': girl, 'cards': cards}[a[0]](a[1])
+    else:
         sys.exit(__doc__)
-    (girl if sys.argv[1] == 'girl' else cards)(sys.argv[2])
