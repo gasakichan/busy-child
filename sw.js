@@ -386,7 +386,10 @@ self.addEventListener('fetch', function (e) {
 
   var isPage = req.mode === 'navigate' || /\/(index\.html)?$/.test(url.pathname);
   if (isPage) {
-    e.respondWith(fetch(req).then(function (res) {
+    /* no-cache: ブラウザの HTTP キャッシュ（GitHub Pages は max-age=600）で ふるい index.html を つかまないように。ETag で たしかめるだけなので かるい */
+    var preq = req;
+    try { preq = new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' }); } catch (err) {}
+    e.respondWith(fetch(preq).then(function (res) {
       if (res && res.ok) put(CACHE, './index.html', res);
       return res;
     }).catch(function () {
