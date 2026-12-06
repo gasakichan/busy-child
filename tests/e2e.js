@@ -924,11 +924,19 @@ const TV = (name, vps, fn) => vps.forEach((vp, i) => T(name + '-' + vp.width + '
     await openGame(p, 'henshin');
     ok(await until(async () => { const t = await T_(); return t.gl && t.cam && t.frames > 5; }, 8000), 'henshin: WebGL mirror draws the camera');
     ok(await p.locator('#hs-gl').isVisible() && await p.locator('#hs-ov').isVisible() && await p.locator('#homebtn').isVisible(), 'henshin: canvas, overlay, 🏠');
-    const bar = await p.evaluate(() => ['#hs-flip', '#hs-rand', '#hs-pick'].map(q => { const r = document.querySelector(q).getBoundingClientRect(); return r.width >= 80 && r.height >= 80 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));
-    ok(bar.every(Boolean) && await noHs(p), 'henshin: 🔄 🎲 ✨ bar, each >= 80px and on screen');
+    const bar = await p.evaluate(() => ['#hs-flip', '#hs-rand', '#hs-pick', '#hs-shot'].map(q => { const r = document.querySelector(q).getBoundingClientRect(); return r.width >= 80 && r.height >= 80 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));
+    ok(bar.every(Boolean) && await noHs(p), 'henshin: 🔄 🎲 ✨ and the shutter, each >= 80px and on screen');
+    ok(await p.locator('#hs-shot').isVisible() && await p.locator('#hs-thumb').isHidden() && (await T_()).photos === 0, 'henshin: shutter shown, no thumbnail before the first photo');
     let t = await T_();
     ok(t.item === 'eye' && !t.sheet, 'henshin: starts with おめめぷくー, sheet closed');
     await p.screenshot({ path: SP + '/henshin.png' });
+    // さつえい: シャッター → しゃしんが 1 まい → サムネ → ひらく → とじる
+    await p.click('#hs-shot');
+    ok(await until(async () => (await T_()).photos === 1 && await p.locator('#hs-thumb img').count() === 1 && await p.locator('#hs-thumb').isVisible(), 4000), 'henshin: the shutter saves a photo and the thumbnail shows it');
+    await p.click('#hs-thumb');
+    ok(await until(async () => (await T_()).view && await p.locator('#hs-vimg').isVisible(), 1500) && await p.locator('#hs-vnext').isHidden() && await p.evaluate(() => { const i = document.querySelector('#hs-vimg'); return i.complete && i.naturalWidth > 100; }) && await p.evaluate(() => { const r = document.querySelector('#hs-vclose').getBoundingClientRect(); return r.width >= 80 && r.height >= 80 && r.right <= innerWidth && r.top >= 0; }), 'henshin: the thumbnail opens the viewer with the photo (no ◀ ▶ with one photo)');
+    await p.click('#hs-vclose');
+    ok(await until(async () => !(await T_()).view, 1500) && await p.locator('#hs-pick').isVisible(), 'henshin: ✖ closes the viewer');
     // えらぶ: ボトムシートに 22 こ。えらんでも シートは あいたまま
     await p.click('#hs-pick');
     ok(await until(async () => (await T_()).sheet, 1500) && await p.locator('#hs-list .hs-b').count() === 22 && await p.locator('#hs-pick').isHidden(), 'henshin: ✨ opens the sheet with 22 tiles');
@@ -958,6 +966,13 @@ const TV = (name, vps, fn) => vps.forEach((vp, i) => T(name + '-' + vp.width + '
     ok(await until(async () => { const q = await T_(); return q.cam && q.facing === 'environment'; }, 4000) && (await p.locator('#hs-flip .lab').textContent()) === 'まえ' && await p.locator('#hs-msg').isHidden(), 'henshin: 🔄 switches to the back camera, label becomes まえ');
     await p.click('#homebtn');
     ok(await until(async () => (await T_()).tracks === 0, 2000) && await p.evaluate(() => document.querySelector('#hs-video').srcObject) === null, 'henshin: leave stops the camera');
+    // おとなの せってい: しゃしんの くわ（サムネ 1 まい・ぜんぶ ほぞん・ぜんぶ けす は 2 かい）
+    await holdOpen(p, 1600);
+    ok(await until(async () => await p.locator('#setsheet').isVisible() && await p.locator('#ph-grid button').count() === 1, 3000) && (await p.locator('#ph-count').textContent()).includes('1'), 'henshin: settings lists the photo');
+    await p.locator('#ph-del').scrollIntoViewIfNeeded(); await p.click('#ph-del');
+    ok(await p.locator('#ph-grid button').count() === 1 && await p.locator('#ph-del').evaluate(e => e.classList.contains('armed')), 'henshin: ぜんぶ けす needs a second tap');
+    await p.click('#ph-del');
+    ok(await p.locator('#ph-grid button').count() === 0 && await p.locator('#ph-del').isHidden(), 'henshin: the second tap deletes all');
     await fin(p, 'henshin');
   });
 
