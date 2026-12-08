@@ -966,9 +966,15 @@ const TV = (name, vps, fn) => vps.forEach((vp, i) => T(name + '-' + vp.width + '
     ok(await until(async () => { const q = await T_(); return q.cam && q.facing === 'environment'; }, 4000) && (await p.locator('#hs-flip .lab').textContent()) === 'まえ' && await p.locator('#hs-msg').isHidden(), 'henshin: 🔄 switches to the back camera, label becomes まえ');
     await p.click('#homebtn');
     ok(await until(async () => (await T_()).tracks === 0, 2000) && await p.evaluate(() => document.querySelector('#hs-video').srcObject) === null, 'henshin: leave stops the camera');
+    // ほぞん: がめんを よみこみなおしても しゃしんは IndexedDB から もどる
+    await p.waitForTimeout(300);
+    await p.reload();
+    await openGame(p, 'henshin');
+    ok(await until(async () => (await T_()).photos === 1, 4000), 'henshin: the photo survives a reload (loaded from IndexedDB)');
+    await p.click('#homebtn');
     // おとなの せってい: しゃしんの くわ（サムネ 1 まい・ぜんぶ ほぞん・ぜんぶ けす は 2 かい）
     await holdOpen(p, 1600);
-    ok(await until(async () => await p.locator('#setsheet').isVisible() && await p.locator('#ph-grid button').count() === 1, 3000) && (await p.locator('#ph-count').textContent()).includes('1'), 'henshin: settings lists the photo');
+    ok(await until(async () => await p.locator('#setsheet').isVisible() && await p.locator('#ph-grid button').count() === 1, 3000) && (await p.locator('#ph-count').textContent()).includes('1') && (await p.locator('#ph-keep').textContent()).length > 5, 'henshin: settings lists the photo');
     await p.locator('#ph-del').scrollIntoViewIfNeeded(); await p.click('#ph-del');
     ok(await p.locator('#ph-grid button').count() === 1 && await p.locator('#ph-del').evaluate(e => e.classList.contains('armed')), 'henshin: ぜんぶ けす needs a second tap');
     await p.click('#ph-del');

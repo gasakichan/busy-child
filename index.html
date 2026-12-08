@@ -2228,6 +2228,7 @@
       </div>
       <div class="setgrp" id="ph-grp"><h3>へんしんの しゃしん</h3>
         <p class="note" id="ph-count">まだ しゃしんは ありません</p>
+        <p class="note" id="ph-keep" hidden></p>
         <div class="phgrid" id="ph-grid"></div>
         <p class="setmsg" id="ph-msg" hidden></p>
         <button class="sbtn" id="ph-all" type="button">ぜんぶ ほぞん</button>
@@ -9939,8 +9940,8 @@
   HS_FX.forEach(function (f, i) { HS_ITEMS.push({ id: f.id, mode: f.mode, k: 0, ico: f.ico, lab: f.lab, say: f.say, c: f.c }); });
   HS_HATS.forEach(function (h, k) { HS_ITEMS.push({ id: 'hat' + k, mode: 5, k: k, ico: HS_HAT_UI[k][0], lab: HS_HAT_UI[k][1], say: h, c: '#FFD9B8' }); });
   HS_OMEN.forEach(function (o, k) { HS_ITEMS.push({ id: 'omen' + k, mode: 6, k: k, img: 'assets/omen/' + o.id + '.webp', lab: HS_OMEN_LAB[k], say: o.say, c: '#C9F0B0' }); });
-  /* ---------- へんしんの しゃしん（IndexedDB: ponpon-photos / p = {id, t, blob}。新しい 30 まい。つかえない ときは このセッションだけ メモリ） ---------- */
-  var PH_MAX = 30;
+  /* ---------- へんしんの しゃしん（IndexedDB: ponpon-photos / p = {id, t, type, buf}。新しい 10 まい。つかえない ときは このセッションだけ メモリ） ---------- */
+  var PH_MAX = 10;
   var phs = { list: [], loaded: false, loadP: null, dbP: null, lastId: 0 };   /* list: あたらしい じゅん。メモリに もつ（blob ごと） */
   function phDb() {
     if (!phs.dbP) phs.dbP = new Promise(function (res) {
@@ -9948,11 +9949,45 @@
         if (!window.indexedDB) { res(null); return; }
         var r = indexedDB.open('ponpon-photos', 1);
         r.onupgradeneeded = function () { try { r.result.createObjectStore('p', { keyPath: 'id' }); } catch (e) {} };
-        r.onsuccess = function () { res(r.result); };
+        r.onsuccess = function () {
+          var db = r.result, lost = function () { if (phs.dbP && phs.db === db) { phs.dbP = null; phs.db = null; } try { db.close(); } catch (e) {} };
+          db.onclose = lost; db.onversionchange = lost; phs.db = db;
+          res(db);
+        };
         r.onerror = r.onblocked = function () { res(null); };
       } catch (e) { res(null); }
     });
     return phs.dbP;
+  }
+  function phBuf(blob) {   /* Blob → ArrayBuffer（IndexedDB に Blob を いれない: WebKit の ふぐあい よけ） */
+    return new Promise(function (res, rej) {
+      try {
+        if (blob.arrayBuffer) { blob.arrayBuffer().then(res, rej); return; }
+        var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = function () { rej(fr.error); }; fr.readAsArrayBuffer(blob);
+      } catch (e) { rej(e); }
+    });
+  }
+  function phTx(f) {   /* IndexedDB へ かきこむ。oncomplete まで まち、つながりが きれていたら あけなおして 1 かい だけ やりなおす */
+    function once() {
+      return phDb().then(function (db) {
+        if (!db) return true;
+        return new Promise(function (res, rej) {
+          try {
+            var tx = db.transaction('p', 'readwrite');
+            tx.oncomplete = function () { res(true); };
+            tx.onerror = tx.onabort = function () { rej(tx.error || new Error('tx')); };
+            f(tx.objectStore('p'));
+          } catch (e) { rej(e); }
+        });
+      });
+    }
+    return once().catch(function () {
+      phs.dbP = null; try { if (phs.db) phs.db.close(); } catch (e) {} phs.db = null;
+      return once().catch(function () { return false; });
+    });
+  }
+  function phPersist() {
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(function (p) { if (!p) return navigator.storage.persist(); }).catch(function () {}); } catch (e) {}
   }
   function phLoad() {
     if (phs.loaded) return Promise.resolve();
@@ -9964,16 +9999,27 @@
         catch (e) { res([]); }
       });
     }).then(function (rows) {
-      var seen = {}; phs.list.forEach(function (x) { seen[x.id] = 1; });
-      rows.forEach(function (r) { if (r && r.blob && !seen[r.id]) { phs.list.push(r); phs.lastId = Math.max(phs.lastId, r.id); } });
+      var seen = {}, old = []; phs.list.forEach(function (x) { seen[x.id] = 1; });
+      rows.forEach(function (r) {
+        if (!r || seen[r.id]) return;
+        var blob = null;
+        try {
+          if (r.buf) blob = new Blob([r.buf], { type: r.type || 'image/jpeg' });
+          else if (r.blob) { blob = r.blob; old.push(r); }
+        } catch (e) { blob = null; }
+        if (blob) { phs.list.push({ id: r.id, t: r.t, blob: blob }); phs.lastId = Math.max(phs.lastId, r.id); }
+      });
       phs.list.sort(function (a, b) { return b.id - a.id; });
-      phs.list.splice(PH_MAX).forEach(phForget);
+      var drop = phs.list.splice(PH_MAX); drop.forEach(phForget);
+      var dropIds = drop.map(function (d) { return d.id; });
+      if (dropIds.length) phTx(function (st) { dropIds.forEach(function (id) { st.delete(id); }); });
+      old.forEach(function (r) {   /* むかしの Blob の きろくを buf に かきなおす */
+        if (dropIds.indexOf(r.id) >= 0) return;
+        phBuf(r.blob).then(function (buf) { return phTx(function (st) { st.put({ id: r.id, t: r.t, type: r.blob.type || 'image/jpeg', buf: buf }); }); }, function () {});
+      });
       phs.loaded = true;
     }, function () { phs.loaded = true; });
     return phs.loadP;
-  }
-  function phTx(f) {   /* IndexedDB へ かきこむ（しっぱいは むし） */
-    phDb().then(function (db) { if (!db) return; try { f(db.transaction('p', 'readwrite').objectStore('p')); } catch (e) {} });
   }
   function phForget(r) { if (r && r.url) { try { URL.revokeObjectURL(r.url); } catch (e) {} r.url = null; } }
   function phUrl(r) { if (!r.url) { try { r.url = URL.createObjectURL(r.blob); } catch (e) { r.url = ''; } } return r.url; }
@@ -9984,7 +10030,9 @@
     phs.list.unshift(rec);
     var drop = phs.list.splice(PH_MAX);
     drop.forEach(phForget);
-    phTx(function (st) { st.put(rec); drop.forEach(function (d) { st.delete(d.id); }); });
+    phBuf(blob).then(function (buf) {
+      return phTx(function (st) { st.put({ id: id, t: rec.t, type: blob.type || 'image/jpeg', buf: buf }); drop.forEach(function (d) { st.delete(d.id); }); });
+    }).then(function () { phPersist(); }, function () {});
     return rec;
   }
   function phRemove(id) {
@@ -10019,7 +10067,7 @@
   }
 
   /* おとなの せってい: へんしんの しゃしん（ひとつ ほぞん／ぜんぶ ほぞん／ぜんぶ けす（2 かい タップ）） */
-  var phGrid = $('#ph-grid'), phCount = $('#ph-count'), phMsg = $('#ph-msg'), phAllBtn = $('#ph-all'), phDelBtn = $('#ph-del'), phArmT = 0;
+  var phGrid = $('#ph-grid'), phCount = $('#ph-count'), phKeep = $('#ph-keep'), phMsg = $('#ph-msg'), phAllBtn = $('#ph-all'), phDelBtn = $('#ph-del'), phArmT = 0;
   function phDisarm() { clearTimeout(phArmT); phArmT = 0; phDelBtn.classList.remove('armed'); phDelBtn.textContent = 'ぜんぶ けす'; }
   function phNote(t) { phMsg.textContent = t; phMsg.hidden = !t; }
   function phRender() {
@@ -10035,7 +10083,17 @@
       phGrid.appendChild(b);
     });
   }
-  function phOpenSettings() { phLoad().then(function () { if (setOpen) phRender(); }); }
+  function phKeepRender() {
+    phKeep.hidden = true;
+    try {
+      if (!(navigator.storage && navigator.storage.persisted)) return;
+      navigator.storage.persisted().then(function (p) {
+        phKeep.textContent = p ? 'この たんまつに ほぞん（けされにくい）' : 'たんまつの ようりょうが すくないと けされる ことが あります。だいじな しゃしんは しゃしんアプリに ほぞんしてね';
+        phKeep.hidden = !setOpen;
+      }, function () {});
+    } catch (e) {}
+  }
+  function phOpenSettings() { phKeepRender(); phLoad().then(function () { if (setOpen) phRender(); }); }
   function phCloseSettings() { phDisarm(); phGrid.innerHTML = ''; if (!hs.on) phRevokeAll(); }
   phAllBtn.addEventListener('click', function () { phSave(phs.list.slice().reverse(), function (ok) { phNote(ok ? '' : 'ほぞんできませんでした'); }); });
   phDelBtn.addEventListener('click', function () {
