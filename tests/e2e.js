@@ -41,22 +41,26 @@ const HK = [['function koFrame(ts) {', 'function koFrame(ts) { window.__koFrames
   ['games.aiueo = {', 'window.__ai = games.aiueo = {'],
   ['games.tsumiki = {', 'window.__ts = games.tsumiki = {'],
   ['games.horu = {', 'window.__hr = games.horu = {'],
-  ['games.karuta = {', 'window.__kru = games.karuta = {']];
+  ['games.karuta = {', 'window.__kru = games.karuta = {'],
+  ['games.padpon = {', 'window.__pp = games.padpon = {'],
+  ['games.padwalk = {', 'window.__pw = games.padwalk = {']];
 for (const [a, b] of HK) { if (!hooked2.includes(a)) throw new Error('hook failed ' + a); hooked2 = hooked2.replace(a, b); }
 hooked = hooked2;
 if (hooked === fs.readFileSync(SITE, 'utf8')) throw new Error('hook failed');
 hooked = hooked.replace(/'assets\//g, "'../../assets/");
 if (!WORKER) fs.writeFileSync(SP + '/hooked7.html', hooked);
 const URL = 'file://' + SP + '/hooked7.html';  // hooked copy lives in tests/out, so point asset paths back at the repo
-const IDS = ['sky','zoo','paint','touch','find','count','num','baa','shop','phone','shape','train','nurie','aiueo','abc','clock','yubi','sticker','koro','drive','piano','pinball','neko','voice','nami','mix','suna','kiru','hami','kaeru','dokoka','henshin','kao','tsumiki','horu','karuta'];
-const LAB = ['ふうせん','どうぶつ','おえかき','いろタッチ','いろさがし','かぞえよう','すうじ','いないいないばあ','おみせやさん','もしもし','かたちはめ','でんしゃ','ぬりえ','あいうえお','ABC','とけい','ゆびのおうち','シールちょう','ころころボール','ドライブ','ピアノ','ピンボール','ねこさがし','ボイスチェンジャー','なみもよう','まぜまぜ','すなば','とんとん','はみがき','かえる','どこかな','へんしん','かおスロット','つみき','ほりほり','カルタ'];
+const IDS = ['sky','zoo','paint','touch','find','count','num','baa','shop','phone','shape','train','nurie','aiueo','abc','clock','yubi','sticker','koro','drive','piano','pinball','neko','voice','nami','mix','suna','kiru','hami','kaeru','dokoka','henshin','kao','tsumiki','horu','karuta','padpon','padwalk'];
+const LAB = ['ふうせん','どうぶつ','おえかき','いろタッチ','いろさがし','かぞえよう','すうじ','いないいないばあ','おみせやさん','もしもし','かたちはめ','でんしゃ','ぬりえ','あいうえお','ABC','とけい','ゆびのおうち','シールちょう','ころころボール','ドライブ','ピアノ','ピンボール','ねこさがし','ボイスチェンジャー','なみもよう','まぜまぜ','すなば','とんとん','はみがき','かえる','どこかな','へんしん','かおスロット','つみき','ほりほり','カルタ','ボタンぽん','おさんぽ'];
 // ホームの並び（index.html の HORDER と同じ。9 個ずつでページ）
 const HLABS = ['ふうせん','どうぶつ','おえかき','いないいないばあ','もしもし','でんしゃ','おみせやさん','ぬりえ','シールちょう',
   'いろタッチ','いろさがし','かぞえよう','すうじ','あいうえお','ABC','とけい','かたちはめ','ゆびのおうち',
   'ころころボール','ドライブ','ピアノ','ピンボール','ねこさがし','ボイスチェンジャー','なみもよう','まぜまぜ','すなば',
   'とんとん','はみがき','かえる','どこかな','へんしん','かおスロット','つみき','ほりほり','カルタ'];
 const NPAGES = Math.ceil(HLABS.length / 9);
-const pageOf = lab => Math.floor(HLABS.indexOf(lab) / 9);
+// コントローラーが つながっている ときだけ ホームに でる 2 つ（HORDER の さいご）
+const PLABS = ['ボタンぽん', 'おさんぽ'];
+const pageOf = lab => Math.floor(HLABS.concat(PLABS).indexOf(lab) / 9);
 async function gotoPage(p, n) {
   const cur = await p.evaluate(() => [...document.querySelectorAll('.hm-page')].findIndex(e => !e.hidden));
   if (cur !== n) { await p.click('.hm-dot:nth-child(' + (n + 1) + ')'); await p.waitForFunction(n => [...document.querySelectorAll('.hm-page')].findIndex(e => !e.hidden) === n, n); }
@@ -111,7 +115,7 @@ async function newPage(br, vp, { voices = ENV, deny = false, storage, init, sett
   const p = await ctx.newPage();
   p.errs = [];
   p.on('console', m => { if (m.type() === 'error' && !/fonts|ERR_|Failed to load resource/.test(m.text())) p.errs.push(m.text()); });
-  p.on('pageerror', e => p.errs.push('PAGEERR ' + e.message));
+  p.on('pageerror', e => p.errs.push('PAGEERR ' + e.message + (process.env.E2E_STACK ? ' @ ' + String(e.stack).split('\n').slice(1, 3).join(' ') : '')));
   await p.addInitScript(INIT(voices));
   if (deny) await p.addInitScript('window.__denyCam = true;');
   if (speed) await p.addInitScript(FAST(speed));
@@ -119,6 +123,14 @@ async function newPage(br, vp, { voices = ENV, deny = false, storage, init, sett
   await p.goto(URL); await sleep(settle);
   return p;
 }
+// にせの ゲームコントローラー（Joy-Con）。on=true で はじめから つながっている。window.__padSet(on) で つなぐ／きる、__padBtn(i, 押す?)、__pad.axes を かえる
+const padInit = on => `(function(){
+  window.__pad = { id: 'Joy-Con (L/R) (fake)', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), timestamp: 0 };
+  window.__padOn = ${on ? 'true' : 'false'};
+  navigator.getGamepads = function () { return window.__padOn ? [window.__pad, null, null, null] : [null, null, null, null]; };
+  window.__padSet = function (v) { window.__padOn = !!v; window.dispatchEvent(new Event(v ? 'gamepadconnected' : 'gamepaddisconnected')); };
+  window.__padBtn = function (i, v) { window.__pad.buttons[i] = { pressed: !!v, value: v ? 1 : 0 }; };
+})();`;
 const says = p => p.evaluate(() => window.__says.slice());
 const clearSays = p => p.evaluate(() => { window.__says.length = 0; });
 
@@ -1174,14 +1186,14 @@ const TV = (name, vps, fn) => vps.forEach((vp, i) => T(name + '-' + vp.width + '
     ok(await stored() === null, 'home hide: nothing stored by default');
     await holdOpen(p, 1600);
     ok((await p.locator('.setbody .seg[data-k="home"] button').allTextContents()).join() === 'ページ,スクロール,あわあわ,おもちゃばこ', 'home hide: ホームの かたち has the 4 choices');
-    ok(await p.locator('#hh-grid .hh-card').count() === HLABS.length, 'home hide: a card for every game');
+    ok(await p.locator('#hh-grid .hh-card').count() === HLABS.length + 2, 'home hide: a card for every game (and the 2 pad games)');
     await p.click('#hh-grid .hh-card[data-id="sky"]');
     ok(await p.locator('#hh-grid .hh-card[data-id="sky"]').getAttribute('aria-pressed') === 'false' && !(await labsOf(p, '.hm-page .tile')).includes('ふうせん'), 'home hide: tapping a card hides the game from the home');
     ok(await stored() === JSON.stringify({ v: 1, hide: ['sky'] }), 'home hide: stored ' + await stored());
     await p.click('.seg[data-k="home"] button[data-v="box"]');
     ok(await until(async () => (await labsOf(p, '.tb .tile')).length === 6, 2000) && !(await labsOf(p, '.tb .tile')).includes('ふうせん'), 'home hide: hidden games stay hidden in the other shapes');
     await p.click('#hh-all');
-    ok(await stored() === JSON.stringify({ v: 1, hide: [] }) && await p.locator('#hh-grid .hh-card[aria-pressed="true"]').count() === HLABS.length, 'home hide: ぜんぶ だす shows everything again');
+    ok(await stored() === JSON.stringify({ v: 1, hide: [] }) && await p.locator('#hh-grid .hh-card[aria-pressed="true"]').count() === HLABS.length + 2, 'home hide: ぜんぶ だす shows everything again');
     await p.click('#setx');
     await p.reload(); await sleep(300);
     ok((await p.evaluate(() => JSON.parse(localStorage.getItem('ponpon.settings.v1')))).home === 'box' && await p.locator('.tb .tile').count() === 6, 'home hide: the chosen shape persists after reload');
@@ -1230,6 +1242,87 @@ const TV = (name, vps, fn) => vps.forEach((vp, i) => T(name + '-' + vp.width + '
     await fin(p, 'settings');
   });
 
+  T('padpon', async br => {   // ボタンぽん: ボタンを おす → かたちが ぽん（ボタンごとに おなじ いろ）・がめんを タップしても ぽん
+    const p = await newPage(br, VP, { deny: true, init: padInit(true) });
+    await openGame(p, 'padpon');
+    const t = () => p.evaluate(() => window.__pp._t());
+    ok(await until(async () => (await t()).raf, 1500) && !(await t()).hint, 'padpon: opens, loop running, no hint while a pad is connected');
+    const col = () => p.evaluate(() => { const g = document.querySelector('.pp-shape:last-child g'); return g ? g.getAttribute('fill') : ''; });
+    const press = async i => { await p.evaluate(i => window.__padBtn(i, true), i); const n = (await t()).pops; const r = await until(async () => (await t()).pops > n, 1500); await p.evaluate(i => window.__padBtn(i, false), i); return r; };
+    ok(await press(0) && (await t()).last === 0 && await p.locator('.pp-shape').count() === 1, 'padpon: button 0 pops a shape');
+    const c0 = await col(); const sz = await p.locator('.pp-shape').first().boundingBox();
+    ok(sz.width >= 90 && /^#/.test(c0), 'padpon: the shape is big (' + Math.round(sz.width) + 'px) ' + c0);
+    ok(await press(3) && (await t()).last === 3 && (await col()) !== c0, 'padpon: button 3 pops a different colour (' + await col() + ')');
+    const n = (await t()).pops;
+    await p.mouse.click(195, 500);
+    ok(await until(async () => (await t()).pops === n + 1, 1500), 'padpon: tapping the screen pops too');
+    for (let i = 0; i < 14; i++) { await p.evaluate(i => window.__padBtn(i % 17, true), i); await sleep(30); await p.evaluate(i => window.__padBtn(i % 17, false), i); }
+    ok((await t()).live <= 12, 'padpon: at most 12 shapes on screen (' + (await t()).live + ')');
+    await p.screenshot({ path: SP + '/padpon.png' });
+    await p.evaluate(() => window.__padSet(false));
+    ok(await until(async () => (await t()).hint, 1500), 'padpon: soft hint appears when the pad goes away');
+    await p.click('#homebtn');
+    ok(await until(async () => !(await t()).raf, 1000) && await p.locator('.pp-shape').count() === 0, 'padpon: leaving stops the loop and clears shapes');
+    await fin(p, 'padpon');
+  });
+
+  T('padwalk', async br => {   // おさんぽ: スティックで いぬが あるく → くだものを あつめる → ぜんぶで つぎの ラウンド。ボタンで ジャンプ
+    const p = await newPage(br, VP, { deny: true, init: padInit(true), speed: 4 });
+    await openGame(p, 'padwalk');
+    const t = () => p.evaluate(() => window.__pw._t());
+    const axes = (x, y) => p.evaluate(([x, y]) => { window.__pad.axes = [x, y, 0, 0]; }, [x, y]);
+    let t0 = await t();
+    ok(t0.round === 1 && t0.fruits === 5 && t0.got === 0 && t0.raf && !t0.hint && await p.locator('#pw-tray span').count() === 5, 'padwalk: round 1 with 5 fruits and a 5-slot tray');
+    await axes(1, 0);
+    ok(await until(async () => (await t()).x > t0.x + 40, 3000), 'padwalk: stick right walks right');
+    await axes(0, 0);
+    const t1 = await t(); await sleep(150);
+    ok(Math.abs((await t()).x - t1.x) < 2, 'padwalk: stick released stops');
+    await p.evaluate(([x, y]) => window.__pw._place([[x - 90, y], [x - 140, y]]), [t1.x, t1.y]);
+    await axes(-1, 0);
+    ok(await until(async () => (await t()).got >= 1, 3000), 'padwalk: touching a fruit collects it');
+    ok(await until(async () => await p.locator('#pw-tray span.on').count() >= 1, 2000), 'padwalk: the fruit lands in the tray');
+    ok(await until(async () => (await t()).round === 2, 4000) && (await t()).fruits === 5 && (await t()).got === 0, 'padwalk: all collected -> celebration -> a new round with 5 fruits');
+    await axes(0, 0);
+    const hop = await p.evaluate(async () => { window.__padBtn(2, true); await new Promise(r => setTimeout(r, 60)); const h = window.__pw._t().hop; window.__padBtn(2, false); return h; });
+    ok(hop, 'padwalk: a button press makes the dog hop');
+    // さわって うごかす（コントローラーが なくても あそべる）
+    const sb = await p.locator('#stage-padwalk').boundingBox(), t2 = await t();
+    await p.mouse.move(sb.x + Math.min(sb.width - 30, t2.x + 120), sb.y + t2.y); await p.mouse.down();
+    ok(await until(async () => Math.abs((await t()).x - t2.x) > 30, 3000), 'padwalk: dragging a finger walks the dog toward it');
+    await p.mouse.up();
+    await p.screenshot({ path: SP + '/padwalk.png' });
+    await p.click('#homebtn');
+    ok(await until(async () => !(await t()).raf, 1000), 'padwalk: leaving stops the loop');
+    await fin(p, 'padwalk');
+  });
+
+  T('pad-home', async br => {   // コントローラーの つなぎかた: ホームの ボタンぽん・おさんぽ と せっていの コントローラー
+    const p = await newPage(br, VP, { deny: true, init: padInit(false) });
+    const labs = () => labsOf(p, '.hm-page .tile');
+    ok(SAME(await labs(), HLABS), 'pad-home: without a pad the home has only the normal ' + HLABS.length + ' games');
+    await holdOpen(p, 1600);
+    ok(await until(async () => await p.locator('#setsheet').isVisible(), 2000) && (await p.locator('#pad-st').textContent()).includes('つながっていません') && await p.locator('#pad-list li').count() === 0, 'pad-home: settings says not connected');
+    ok(await p.locator('#hh-grid .hh-card').count() === HLABS.length + 2 && await p.locator('#hh-grid .hh-card[data-id="padpon"] .hh-pad').count() === 1, 'pad-home: the pad games stay in the 「ホームに だす あそび」 list');
+    await p.evaluate(() => window.__padSet(true));
+    ok(await until(async () => (await p.locator('#pad-st').textContent()).includes('つながっています（1 こ）'), 2000) && /Joy-Con/.test(await p.locator('#pad-list li').first().textContent()) && /standard/.test(await p.locator('#pad-list li').first().textContent()), 'pad-home: settings says connected (1 こ) with the id and mapping');
+    await p.evaluate(() => { window.__padBtn(3, true); window.__padBtn(5, true); window.__pad.axes = [1, 0, 0, 0]; });
+    ok(await until(async () => (await p.locator('#pad-btns').textContent()) === 'ボタン: 3 5', 2000), 'pad-home: the live tester shows pressed buttons');
+    ok(await until(async () => /translate\(2\d/.test(await p.locator('#pad-dot').evaluate(e => e.style.transform)), 2000), 'pad-home: the stick dot moves');
+    await p.evaluate(() => { window.__padBtn(3, false); window.__padBtn(5, false); window.__pad.axes = [0, 0, 0, 0]; });
+    ok(await until(async () => (await p.locator('#pad-btns').textContent()) === 'ボタン: —', 2000), 'pad-home: released shows —');
+    await p.click('#setx');
+    ok(await until(async () => SAME(await labs(), HLABS.concat(PLABS)), 2000) && await p.locator('.hm-page').count() === NPAGES + 1, 'pad-home: with a pad the 2 tiles appear (pages ' + (NPAGES + 1) + ')');
+    await p.evaluate(() => window.__padSet(false));
+    ok(await until(async () => SAME(await labs(), HLABS), 2000), 'pad-home: unplugging removes them again');
+    await p.evaluate(() => window.__padSet(true));
+    await until(async () => (await labs()).length === HLABS.length + 2, 2000);
+    await tapTile(p, 'おさんぽ');
+    await p.waitForSelector('#stage-padwalk', { state: 'visible' });
+    ok(await p.locator('#homebtn').isVisible(), 'pad-home: a pad tile opens its game');
+    await fin(p, 'pad-home');
+  });
+
   // back: Android の もどる（れきしに たてを おく）
   T('back', async br => {
     const back = async p => { await p.evaluate(() => history.back()); await sleep(150); };
@@ -1269,7 +1362,7 @@ const TV = (name, vps, fn) => vps.forEach((vp, i) => T(name + '-' + vp.width + '
           const p = await ctx.newPage();
           p.errs = [];
           p.on('console', m => { if (m.type() === 'error' && !/fonts|ERR_|Failed to load resource/.test(m.text())) p.errs.push(m.text()); });
-          p.on('pageerror', e => p.errs.push('PAGEERR ' + e.message));
+          p.on('pageerror', e => p.errs.push('PAGEERR ' + e.message + (process.env.E2E_STACK ? ' @ ' + String(e.stack).split('\n').slice(1, 3).join(' ') : '')));
           await p.clock.install({ time: T0 });
           await p.addInitScript(INIT(ENV));
           if (seed) await p.addInitScript('if(!localStorage.getItem("ponpon.stats.v1")) localStorage.setItem("ponpon.stats.v1", ' + JSON.stringify(JSON.stringify(seed)) + ');');
@@ -1385,7 +1478,7 @@ const TV = (name, vps, fn) => vps.forEach((vp, i) => T(name + '-' + vp.width + '
 const LAYOUT_VPS = [{ width: 390, height: 844 }, { width: 360, height: 740 }, { width: 568, height: 320 }, { width: 740, height: 360 }, { width: 1024, height: 768 }];
 TV('layout', LAYOUT_VPS, async (br, vp) => {
   const W = vp.width + 'x' + vp.height;
-  const p = await newPage(br, vp, { deny: true });
+  const p = await newPage(br, vp, { deny: true, init: padInit(true) });
   const look = () => p.evaluate(() => {
     const vw = innerWidth, vh = innerHeight, de = document.documentElement;
     const st = [...document.querySelectorAll('section.stage')].find(e => !e.hidden);
