@@ -1248,7 +1248,7 @@ const TV = (name, vps, fn) => vps.forEach((vp, i) => T(name + '-' + vp.width + '
     const t = () => p.evaluate(() => window.__pp._t());
     ok(await until(async () => (await t()).raf, 1500) && !(await t()).hint, 'padpon: opens, loop running, no hint while a pad is connected');
     const col = () => p.evaluate(() => { const g = document.querySelector('.pp-shape:last-child g'); return g ? g.getAttribute('fill') : ''; });
-    const press = async i => { await p.evaluate(i => window.__padBtn(i, true), i); const n = (await t()).pops; const r = await until(async () => (await t()).pops > n, 1500); await p.evaluate(i => window.__padBtn(i, false), i); return r; };
+    const press = async i => { const n = (await t()).pops; await p.evaluate(i => window.__padBtn(i, true), i); const r = await until(async () => (await t()).pops > n, 1500); await p.evaluate(i => window.__padBtn(i, false), i); return r; };
     ok(await press(0) && (await t()).last === 0 && await p.locator('.pp-shape').count() === 1, 'padpon: button 0 pops a shape');
     const c0 = await col(); const sz = await p.locator('.pp-shape').first().boundingBox();
     ok(sz.width >= 90 && /^#/.test(c0), 'padpon: the shape is big (' + Math.round(sz.width) + 'px) ' + c0);
@@ -1311,6 +1311,11 @@ const TV = (name, vps, fn) => vps.forEach((vp, i) => T(name + '-' + vp.width + '
     ok(await until(async () => /translate\(2\d/.test(await p.locator('#pad-dot').evaluate(e => e.style.transform)), 2000), 'pad-home: the stick dot moves');
     await p.evaluate(() => { window.__padBtn(3, false); window.__padBtn(5, false); window.__pad.axes = [0, 0, 0, 0]; });
     ok(await until(async () => (await p.locator('#pad-btns').textContent()) === 'ボタン: —', 2000), 'pad-home: released shows —');
+    await p.evaluate(() => { window.__pad.axes = [0, -1, 0, 0]; });
+    await p.click('#pad-grp .seg[data-k="padRot"] button[data-v="90"]');
+    ok(await until(async () => /translate\(2\d/.test(await p.locator('#pad-dot').evaluate(e => e.style.transform)), 2000), 'pad-home: padRot 90 turns stick up into right (live dot)');
+    await p.click('#pad-grp .seg[data-k="padRot"] button[data-v="0"]');
+    await p.evaluate(() => { window.__pad.axes = [0, 0, 0, 0]; });
     await p.click('#setx');
     ok(await until(async () => SAME(await labs(), HLABS.concat(PLABS)), 2000) && await p.locator('.hm-page').count() === NPAGES + 1, 'pad-home: with a pad the 2 tiles appear (pages ' + (NPAGES + 1) + ')');
     await p.evaluate(() => window.__padSet(false));

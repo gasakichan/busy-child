@@ -2277,7 +2277,10 @@
         <p class="note" id="pad-st">つながっていません。コントローラーの ボタンを おすと みつかります。</p>
         <ul id="pad-list"></ul>
         <div class="pad-live" id="pad-live"><div id="pad-ring"><div id="pad-dot"></div></div><div id="pad-btns">ボタン: —</div></div>
-        <p class="note">つながっている ときだけ ホームに「ボタンぽん」「おさんぽ」が でます。</p></div>
+        <p class="note">つながっている ときだけ ホームに「ボタンぽん」「おさんぽ」が でます。</p>
+        <p class="sub">スティックの むき</p>
+        <div class="seg q" data-k="padRot"><button type="button" data-v="0">ふつう</button><button type="button" data-v="90">みぎに まわす</button><button type="button" data-v="180">さかさ</button><button type="button" data-v="270">ひだりに まわす</button></div>
+        <p class="note">いぬが ちがう ほうへ あるく ときは ここを かえてね</p></div>
       <div class="setgrp" id="ph-grp"><h3>へんしんの しゃしん</h3>
         <p class="note" id="ph-count">まだ しゃしんは ありません</p>
         <p class="note" id="ph-keep" hidden></p>
@@ -2328,7 +2331,7 @@
 
   /* ---------- せってい（おとなよう）。localStorage: ponpon.settings.v1。「おと なし」「こえ なし」は ほぞんしない ---------- */
   var SET_KEY = 'ponpon.settings.v1';
-  var S = { sound: true, voice: true, camOn: true, sens: 3, camPos: 'top', abcAll: false, abcStart: 0, clockNow: false, koroSens: 1, koroFlip: false, home: 'page', karutaFull: false, karutaOrder: 'aiueo' };
+  var S = { sound: true, voice: true, camOn: true, sens: 3, camPos: 'top', abcAll: false, abcStart: 0, clockNow: false, koroSens: 1, koroFlip: false, padRot: 0, home: 'page', karutaFull: false, karutaOrder: 'aiueo' };
   (function () {
     try {
       var o = JSON.parse(window.localStorage.getItem(SET_KEY) || 'null');
@@ -2341,6 +2344,7 @@
         if (typeof o.clockNow === 'boolean') S.clockNow = o.clockNow;
         if (o.koroSens === 0 || o.koroSens === 1 || o.koroSens === 2) S.koroSens = o.koroSens;
         if (typeof o.koroFlip === 'boolean') S.koroFlip = o.koroFlip;
+        if (o.padRot === 0 || o.padRot === 90 || o.padRot === 180 || o.padRot === 270) S.padRot = o.padRot;
         if (/^(page|scroll|bubble|box)$/.test(o.home)) S.home = o.home;
         if (typeof o.karutaFull === 'boolean') S.karutaFull = o.karutaFull;
         if (o.karutaOrder === 'aiueo' || o.karutaOrder === 'random') S.karutaOrder = o.karutaOrder;
@@ -2349,7 +2353,7 @@
   })();
   function saveSettings() {
     try {
-      window.localStorage.setItem(SET_KEY, JSON.stringify({ camOn: S.camOn, sens: S.sens, camPos: S.camPos, abcAll: S.abcAll, abcStart: S.abcStart, clockNow: S.clockNow, koroSens: S.koroSens, koroFlip: S.koroFlip, home: S.home, karutaFull: S.karutaFull, karutaOrder: S.karutaOrder }));
+      window.localStorage.setItem(SET_KEY, JSON.stringify({ camOn: S.camOn, sens: S.sens, camPos: S.camPos, abcAll: S.abcAll, abcStart: S.abcStart, clockNow: S.clockNow, koroSens: S.koroSens, koroFlip: S.koroFlip, padRot: S.padRot, home: S.home, karutaFull: S.karutaFull, karutaOrder: S.karutaOrder }));
     } catch (e) {}
   }
 
@@ -12352,6 +12356,10 @@
     else if (best >= 0.2) {
       var k = (Math.min(best, 1) - 0.2) / 0.8;
       r.x = sx / best * k; r.y = sy / best * k; r.mag = k;
+    }
+    if (S.padRot && r.mag > 0) {   /* せっていの スティックの むき: 画面上で 時計まわりに padRot° まわす（90 だと 上 → 右） */
+      var rc = Math.cos(S.padRot * Math.PI / 180), rs = Math.sin(S.padRot * Math.PI / 180), rx = r.x;
+      r.x = Math.round((rx * rc - r.y * rs) * 1e6) / 1e6; r.y = Math.round((rx * rs + r.y * rc) * 1e6) / 1e6;
     }
     return r;
   }
