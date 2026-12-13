@@ -1481,6 +1481,16 @@
     -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
   }
   #tv-hang[hidden] { display: none; }
+  #tv-hen {
+    position: absolute; right: 16px; right: calc(16px + env(safe-area-inset-right)); bottom: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 5;
+    width: 92px; height: 92px; padding: 0; border-radius: 50%; border: 4px solid rgba(255,255,255,.95); background: #C9A8FF; color: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-shadow: 0 4px 0 rgba(0,0,0,.25);
+    font-family: inherit; -webkit-tap-highlight-color: transparent;
+  }
+  #tv-hen[hidden] { display: none; }
+  #tv-hen:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.25); }
+  #tv-hen .ico { font-size: 34px; line-height: 1; }
+  #tv-hen .lab { font-size: 13px; line-height: 1; font-weight: 800; }
   #tv-hang .ico { font-size: 34px; line-height: 1; }
   #tv-hang .lab { font-size: 12px; line-height: 1; font-weight: 800; }
   #tv-hang::after {
@@ -1718,6 +1728,8 @@
   #hs-rand { background: #C9F0B0; }
   #hs-pick { background: #FFD9B8; }
   .hs-flip[hidden] { visibility: hidden; pointer-events: none; }
+  .hs-pip { position: absolute; top: 12px; top: calc(12px + env(safe-area-inset-top)); right: 12px; right: calc(12px + env(safe-area-inset-right)); z-index: 5; width: 84px; height: 112px; object-fit: cover; border-radius: 18px; border: 3px solid #fff; background: #1D2540; box-shadow: 0 3px 8px rgba(0,0,0,.3); -webkit-tap-highlight-color: transparent; }
+  .hs-pip[hidden] { display: none; }
   .hs-shot { pointer-events: auto; position: relative; width: 100px; height: 100px; padding: 0; border-radius: 50%; border: 6px solid #fff; background: rgba(91,58,41,.28); box-shadow: 0 0 0 2px rgba(91,58,41,.5), 0 4px 0 var(--shadow); -webkit-tap-highlight-color: transparent; }
   .hs-shot::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: #fff; transition: transform .08s; }
   .hs-shot:active::after { transform: scale(.88); }
@@ -1763,6 +1775,7 @@
   @media (prefers-reduced-motion: reduce) { .hs-sheet, .hs-sheet.open { transition: none; } }
   @media (min-aspect-ratio: 4/3) and (max-height: 520px) {
     .hs-bar { display: contents; }
+    .hs-pip { right: auto; left: 116px; left: calc(116px + env(safe-area-inset-left)); top: 20px; width: 84px; height: 64px; }
     .hs-r1, .hs-r2 { position: absolute; top: 0; bottom: 0; z-index: 5; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; pointer-events: none; }
     .hs-r1 { left: 10px; left: calc(10px + env(safe-area-inset-left)); width: 84px; top: 14px; gap: 8px; }
     .hs-r2 { right: 10px; right: calc(10px + env(safe-area-inset-right)); width: 92px; flex-direction: column-reverse; gap: 8px; }
@@ -2099,6 +2112,7 @@
     <div class="hs-prep" id="hs-prep" hidden>じゅんび ちゅう…</div>
     <div class="hs-msg" id="hs-msg" hidden role="status"></div>
     <div class="hs-flash" id="hs-flash"></div>
+    <video class="hs-pip" id="hs-pip" playsinline muted autoplay hidden aria-label="つうわの あいて（タップで でんわへ）"></video>
     <div class="hs-bar" id="hs-bar">
       <div class="hs-r1">
         <button class="hs-rb" id="hs-rand" type="button" aria-label="ランダム"><span class="ico">🎲</span><span class="lab">ランダム</span></button>
@@ -2219,6 +2233,7 @@
     </div>
     <div id="tv-pops" aria-hidden="true"></div>
     <button class="tv-btn big g" id="tv-play" type="button" hidden>▶ タップ</button>
+    <button id="tv-hen" type="button" aria-label="へんしん" hidden><span class="ico">✨</span><span class="lab">へんしん</span></button>
     <button id="tv-hang" type="button" aria-label="きる（ながおし）" hidden><span class="ico">📴</span><span class="lab">ながおし</span></button>
   </section>
 
@@ -10303,8 +10318,10 @@
     cw: 0, ch: 0, gl: null, c2: null, glLost: false, prog: null, U: null, tex: null, texW: 0, texH: 0, vidOk: false,
     P: null, T: null, hasFace: false, miss: 0, fake: null,
     lmObj: null, lmState: 0, detAt: 0, detInt: 66, vt: -1,
-    mouthOpen: false, reactAt: -1e9, reactions: 0, parts: [], btns: [], snap: false, shotAt: 0, view: false, vi: 0
+    mouthOpen: false, reactAt: -1e9, reactions: 0, parts: [], btns: [], snap: false, shotAt: 0, view: false, vi: 0,
+    shared: false, feedCv: null, feedCx: null, feedTrack: null, feedAt: 0
   };
+  var hsPip = $('#hs-pip');
   var HS_VS = 'attribute vec2 aP; varying vec2 vUv; void main() { vUv = vec2(aP.x * 0.5 + 0.5, 0.5 - aP.y * 0.5); gl_Position = vec4(aP, 0.0, 1.0); }';
   var HS_FS = [
     '#ifdef GL_FRAGMENT_PRECISION_HIGH', 'precision highp float;', '#else', 'precision mediump float;', '#endif',
@@ -10857,9 +10874,43 @@
     }
     if (hs.gl) hsRenderGL(now); else hsRender2D(now);
     hsOverlay(now, dt);
+    if (hs.shared) hsFeed(now);   /* でんわの あいてへ: えがいた すぐ あと（おなじ タスク）に かさねる */
     if (hs.snap) { hs.snap = false; hsCapture(); }   /* えがいた すぐ あと（おなじ タスク）: preserveDrawingBuffer なしでも バッファが のこっている */
   }
 
+
+  /* ---------- でんわへ おくる（かがみと おなじ かさね。1 びょうに 15 かいまで） ---------- */
+  function hsFeed(now) {
+    if (now - hs.feedAt < 66 || hsVideo.readyState < 2 || !hsVideo.videoWidth) return;
+    var W = hs.cw, H = hs.ch;
+    if (!W || !H) return;
+    hs.feedAt = now;
+    try {
+      var k = Math.min(1, 640 / Math.max(W, H)), w = Math.max(2, Math.round(W * k)), h = Math.max(2, Math.round(H * k));
+      if (!hs.feedCv) { hs.feedCv = document.createElement('canvas'); hs.feedCx = hs.feedCv.getContext('2d'); }
+      if (hs.feedCv.width !== w || hs.feedCv.height !== h) { hs.feedCv.width = w; hs.feedCv.height = h; }
+      var fx = hs.feedCx;   /* かがみ（まえカメラ）は もとに もどして おくる: あいてには ふつうの でんわと おなじ むきで みえる */
+      fx.setTransform(hs.mir ? -1 : 1, 0, 0, 1, hs.mir ? w : 0, 0);
+      fx.drawImage(hsGlCv, 0, 0, w, h); fx.drawImage(hsOv, 0, 0, w, h);
+      fx.setTransform(1, 0, 0, 1, 0, 0);
+      if (!hs.feedTrack && hs.feedCv.captureStream) {
+        var tr = hs.feedCv.captureStream(15).getVideoTracks()[0];
+        if (tr) { hs.feedTrack = tr; tvSetVideoTrack(tr, true, true); }
+      }
+    } catch (e) {}
+  }
+  function hsFeedStop() {   /* でんわの カメラの えいぞうに もどす（おくっていた キャンバスの トラックは とめる） */
+    var tr = hs.feedTrack;
+    hs.feedTrack = null; hs.feedCv = hs.feedCx = null; hs.shared = false;
+    hsPip.hidden = true; try { hsPip.pause(); hsPip.srcObject = null; } catch (e) {}
+    if (!tr) return;
+    if (tvLive()) tvSetVideoTrack(tvCamTrack()); else { try { tr.stop(); } catch (e) {} }
+  }
+  function hsCallEnded() {   /* へんしんの さいちゅうに でんわが おわった: カメラは とまった ので じぶんで ひらきなおす */
+    if (!hs.shared) return;
+    hs.feedTrack = null; hsFeedStop();
+    if (hs.on) hsCamStart();
+  }
 
   /* ---------- さつえい ---------- */
   function hsCapture() {
@@ -10944,7 +10995,7 @@
   }
   function hsDown(e) {
     var t = e.target;
-    if (t && t.closest && t.closest('.hs-rb, .hs-sheet, .hs-shot, .hs-thumb, .hs-view')) { audio(); return; }   /* ボタン・シートの なかは そのまま（スクロールを じゃましない） */
+    if (t && t.closest && t.closest('.hs-rb, .hs-sheet, .hs-shot, .hs-thumb, .hs-view, .hs-pip')) { audio(); return; }   /* ボタン・シートの なかは そのまま（スクロールを じゃましない） */
     e.preventDefault(); audio();
     if (hs.sheet) { hsSheetSet(false); return; }
     hsTap(e);
@@ -10952,6 +11003,7 @@
 
   function hsCamStop() {
     hs.gen++;
+    hsFeedStop();
     if (hs.stream) { try { hs.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} hs.stream = null; }
     try { hsVideo.pause(); hsVideo.srcObject = null; } catch (e) {}
     hs.camOk = false; hs.vidOk = false; hs.vt = -1;
@@ -10967,6 +11019,16 @@
   function hsCamStart(tries) {
     tries = tries || 0;
     hsCamStop();
+    var ct = tvLive() ? tvCamTrack() : null;
+    if (ct) {   /* でんわの さいちゅう: カメラは でんわの ものを かりる（iOS は 2 つ どうじに ひらけない）。とめない */
+      hs.shared = true; hs.camBusy = false; hs.mir = 1; hsFlipEl.hidden = true;
+      hsVideo.muted = true; hsVideo.srcObject = new MediaStream([ct]);
+      try { var pq = hsVideo.play(); if (pq && pq.catch) pq.catch(function () {}); } catch (e) {}
+      hs.camOk = true; hsLoadLM(); hsPrepUpd();
+      hsPip.hidden = false; hsPip.muted = true; hsPip.srcObject = tvRemote.srcObject || null;
+      try { var pp2 = hsPip.play(); if (pp2 && pp2.catch) pp2.catch(function () {}); } catch (e) {}
+      return;
+    }
     if (!S.camOn) { hs.camBusy = false; hsNoCam(); return; }
     var gen = hs.gen, pr, md = navigator.mediaDevices, facing = hs.facing;
     hs.camBusy = true;
@@ -11009,7 +11071,7 @@
     hsFlipEl.setAttribute('aria-label', back ? 'うしろの かめらに する' : 'まえの かめらに する');
   }
   function hsFlip() {
-    if (hs.noCam) return;
+    if (hs.noCam || hs.shared) return;
     hs.want = hs.want === 'user' ? 'environment' : 'user';
     hs.hasFace = false; hs.vis = 0; hs.eff = 0; hs.vl = 0;
     var w = hs.want === 'user' ? 'まえの かめら' : 'うしろの かめら';
@@ -11027,6 +11089,7 @@
       hsList.appendChild(b); hs.btns.push(b);
     });
     hsFlipEl.addEventListener('click', hsFlip);
+    hsPip.addEventListener('click', function () { audio(); go('tvcall'); });
     hsRandEl.addEventListener('click', hsRandom);
     hsPickEl.addEventListener('click', function () { hsSheetSet(true); });
     hsCloseEl.addEventListener('click', function () { hsSheetSet(false); });
@@ -11063,7 +11126,7 @@
     resize: function () { if (hs.on) hsSize(); },
     back: function () { if (hs.view) { hsViewSet(false); return true; } return false; },
     /* テスト用 */
-    _t: function () { return { photos: phs.list.length, view: hs.view, viewIdx: hs.vi, mode: hs.mode, sheet: hs.sheet, item: HS_ITEMS[hs.cur].id, cur: hs.cur, hat: hs.hat, omen: hs.omen, omenRect: hs.omenRect, gl: !!hs.gl, ready: hs.lmState === 2, state: hs.lmState, reactions: hs.reactions, frames: hs.frames, hasFace: hs.hasFace, vis: hs.vis, cam: hs.camOk, facing: hs.facing, mir: hs.mir, flip: !hsFlipEl.hidden, noCam: hs.noCam, str: hs.str, cw: hs.cw, ch: hs.ch, P: hs.P, tracks: hs.stream ? hs.stream.getTracks().length : 0, raf: hs.raf, vid: hs.vidOk }; },
+    _t: function () { return { photos: phs.list.length, view: hs.view, viewIdx: hs.vi, mode: hs.mode, sheet: hs.sheet, item: HS_ITEMS[hs.cur].id, cur: hs.cur, hat: hs.hat, omen: hs.omen, omenRect: hs.omenRect, gl: !!hs.gl, ready: hs.lmState === 2, state: hs.lmState, reactions: hs.reactions, frames: hs.frames, hasFace: hs.hasFace, vis: hs.vis, cam: hs.camOk, facing: hs.facing, mir: hs.mir, flip: !hsFlipEl.hidden, noCam: hs.noCam, str: hs.str, cw: hs.cw, ch: hs.ch, P: hs.P, tracks: hs.stream ? hs.stream.getTracks().length : 0, raf: hs.raf, vid: hs.vidOk, shared: hs.shared, pip: !hsPip.hidden }; },
     _lm: function (n) { hs.lmState = n; hs.vis = 0; hs.eff = 0; },
     _fake: function (lm) { hs.fake = lm; if (!lm) { hs.hasFace = false; hs.T = hsDefault(); } },
     _react: function () { hs.reactAt = -1e9; hsReact(performance.now(), hs.P.mx, hs.P.my); }
@@ -12720,13 +12783,13 @@
 
   /* ====== テレビでんわ（WebRTC で 2 だいを つなぐ。サーバーなし。QR で あいさつ → データチャネルが さき → 映像・音は つながってから） ====== */
   var tvStage = $('#stage-tvcall'), tvRemote = $('#tv-remote'), tvAudio = $('#tv-audio'), tvPill = $('#tv-pill'), tvSelf = $('#tv-self'), tvScanEl = $('#tv-scan'), tvQr = $('#tv-qr');
-  var tvQrMsg = $('#tv-qrmsg'), tvNext = $('#tv-next'), tvHang = $('#tv-hang'), tvPlayBtn = $('#tv-play'), tvPops = $('#tv-pops'), tvEndMsg = $('#tv-endmsg'), tvScanMsg = $('#tv-scanmsg');
+  var tvQrMsg = $('#tv-qrmsg'), tvNext = $('#tv-next'), tvHang = $('#tv-hang'), tvPlayBtn = $('#tv-play'), tvHen = $('#tv-hen'), tvPops = $('#tv-pops'), tvEndMsg = $('#tv-endmsg'), tvScanMsg = $('#tv-scanmsg');
   var TV_PN = { start: 'tv-p-start', offer: 'tv-p-qr', answer: 'tv-p-qr', scan: 'tv-p-scan', wait: 'tv-p-wait', join: 'tv-p-join', end: 'tv-p-end' };
   var TV_PNS = ['tv-p-start', 'tv-p-qr', 'tv-p-scan', 'tv-p-wait', 'tv-p-join', 'tv-p-end'];
   var TV_EMO = ['❤️', '⭐', '🌸', '🎈', '🐶'];
   var tv = {
     on: false, phase: 'start', role: '', pc: null, dc: null, local: null, remote: null, vsender: null, asender: null, vtrack: null,
-    scanStream: null, scanGen: 0, scanTm: 0, scanCv: null, scanCx: null, code: '', pops: 0, gen: 0,
+    cam: null, scanStream: null, scanGen: 0, scanTm: 0, scanCv: null, scanCx: null, code: '', pops: 0, gen: 0,
     ready: false, loading: false, waiters: [], pending: '', bg: false, waitTm: 0, discTm: 0, opened: false, gotOffer: false, gotAnswer: false, endText: '', camOff: false
   };
   /* #tv= で ひらかれた とき: ハッシュを けして、あとで「でる」の がめんを だす */
@@ -12840,7 +12903,7 @@
     tv.phase = ph;
     TV_PNS.forEach(function (id) { $('#' + id).hidden = TV_PN[ph] !== id; });
     tvStage.classList.toggle('call', ph === 'call');
-    tvHang.hidden = ph !== 'call';
+    tvHang.hidden = ph !== 'call'; tvHen.hidden = ph !== 'call';
     if (ph !== 'call') tvPlayBtn.hidden = true;
     if (ph === 'offer') { tvQrMsg.textContent = 'もう 1 だいの 📷 うける で よんでね'; tvNext.hidden = false; }
     else if (ph === 'answer') { tvQrMsg.textContent = 'この QRを かけた ほうの スマホで よんでね'; tvNext.hidden = true; }
@@ -12848,6 +12911,8 @@
     tvLayout();
   }
   /* ---- カメラ・マイク ---- */
+  function tvLive() { return !!(tv.pc && tv.phase === 'call'); }   /* へんしんが つかう: でんわが いきている */
+  function tvCamTrack() { return tv.cam && tv.cam.readyState === 'live' ? tv.cam : null; }
   function tvPlaySelf() { try { var p = tvSelf.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
   function tvGum(cb) {
     var md = navigator.mediaDevices;
@@ -12857,7 +12922,7 @@
     });
   }
   /* 映像の さしかえは かならず ここを とおす（vsender.replaceTrack ＋ じぶんの がめん）。keep: まえの トラックを とめない */
-  function tvSetVideoTrack(track, keep) {
+  function tvSetVideoTrack(track, keep, feed) {   /* feed: へんしんの キャンバス（カメラは のこす）。かめらの トラックは tv.cam */
     if (!tv.local) tv.local = new MediaStream();
     tv.local.getVideoTracks().forEach(function (t) {
       if (t === track) return;
@@ -12866,6 +12931,7 @@
     });
     if (track && tv.local.getVideoTracks().indexOf(track) < 0) tv.local.addTrack(track);
     tv.vtrack = track || null;
+    if (!feed) tv.cam = track || null;
     if (tv.vsender) { try { tv.vsender.replaceTrack(track || null).catch(function () {}); } catch (e) {} }
     if (tvSelf.srcObject !== tv.local) tvSelf.srcObject = tv.local;
     tvPlaySelf();
@@ -12915,9 +12981,11 @@
     var pc = tv.pc, dc = tv.dc;
     clearTimeout(tv.waitTm); clearTimeout(tv.discTm); clearTimeout(tv.scanTm); tv.scanGen++;
     tv.pc = null; tv.dc = null; tv.vsender = tv.asender = null; tv.vtrack = null; tv.opened = false;
+    if (tv.cam) { try { tv.cam.stop(); } catch (e) {} tv.cam = null; }
     [tv.local, tv.scanStream, tv.remote].forEach(function (s) { if (s) s.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} }); });
     tv.local = tv.scanStream = tv.remote = null; tv.camOff = false;
     tvSelf.srcObject = null; tvRemote.srcObject = null; tvAudio.srcObject = null; tvScanEl.srcObject = null;
+    hsCallEnded();
     function close() { try { if (dc) dc.close(); } catch (e) {} try { if (pc) pc.close(); } catch (e) {} }
     if (delay) setTimeout(close, delay); else close();
   }
@@ -13043,7 +13111,7 @@
     tvGum(function (s) {
       if (gen !== tv.gen || !tv.on) { if (s) s.getTracks().forEach(function (t) { t.stop(); }); return; }
       if (!s) { tvEnd('カメラと マイクを ゆるしてね'); return; }
-      tv.local = s; tvSelf.srcObject = s; tvPlaySelf();
+      tv.local = s; tv.cam = s.getVideoTracks()[0] || null; tvSelf.srcObject = s; tvPlaySelf();
       tvLoad(function (ok) {
         if (gen !== tv.gen) return;
         if (!ok) { tvEnd('よみこめなかったよ'); return; }
@@ -13118,6 +13186,7 @@
   tvPlayBtn.addEventListener('click', function () { tvPlayBtn.hidden = true; tvRemotePlay(); try { tvSelf.play(); } catch (e) {} });
   holdButton(tvHang, 1000, function () { tvSend({ k: 'bye' }); tvEnd('でんわ おしまい', true); });
   tvPill.addEventListener('click', function () { audio(); go('tvcall'); });
+  tvHen.addEventListener('click', function () { audio(); go('henshin'); });
   games.tvcall = {
     el: tvStage,
     enter: function () {
@@ -13152,7 +13221,7 @@
     },
     resize: function () { if (tv.on) tvLayout(); },
     _t: function () {
-      return { phase: tv.phase, role: tv.role, code: tv.code, dc: tv.dc ? tv.dc.readyState : '', conn: tv.pc ? tv.pc.connectionState : '', remoteW: tvRemote.videoWidth || 0, remoteTracks: tvRemote.srcObject ? tvRemote.srcObject.getTracks().length : 0, pops: tv.pops, scanning: !!tv.scanStream, bg: !!tv.bg, ready: tv.ready, qrN: tv.qrN || 0 };
+      return { phase: tv.phase, role: tv.role, code: tv.code, dc: tv.dc ? tv.dc.readyState : '', conn: tv.pc ? tv.pc.connectionState : '', remoteW: tvRemote.videoWidth || 0, remoteTracks: tvRemote.srcObject ? tvRemote.srcObject.getTracks().length : 0, pops: tv.pops, scanning: !!tv.scanStream, bg: !!tv.bg, src: (function () { var t = tv.vsender && tv.vsender.track; return !t ? 'none' : t === tv.cam ? 'camera' : 'henshin'; })(), ready: tv.ready, qrN: tv.qrN || 0 };
     },
     _scan: function (text) { return tvGot(text); },
     _qrcheck: function () {
