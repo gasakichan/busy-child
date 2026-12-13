@@ -1419,6 +1419,38 @@
     padding: 6px 14px; border-radius: 16px; background: rgba(255,255,255,.82); color: var(--ink); font-size: 14px; line-height: 1.3; white-space: nowrap;
   }
 
+  /* コントローラーの あそび（ボタンぽん・おさんぽ） */
+  .pad-hint {
+    position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 5; pointer-events: none;
+    padding: 8px 16px; border-radius: 20px; background: rgba(255,255,255,.85); color: var(--ink); font-size: 16px; line-height: 1.3; white-space: nowrap; max-width: calc(100% - 24px);
+  }
+  #stage-padpon { background: linear-gradient(170deg, #FFF3F8 0%, #EAF6FF 100%); }
+  #pp-sky, #pp-layer, #pp-tint { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  #pp-sky span { position: absolute; left: 0; top: 0; line-height: 1; opacity: .55; will-change: transform; }
+  #pp-tint { opacity: 0; z-index: 1; }
+  #pp-layer { z-index: 2; }
+  .pp-shape { position: absolute; transform: translate(-50%, -50%) scale(0); will-change: transform, opacity; }
+  .pp-shape svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  #stage-padwalk { background: linear-gradient(#CFF0C8, #B5E4A6); }
+  #pw-field { position: absolute; inset: 0; overflow: hidden; }
+  #pw-field .pw-grass { position: absolute; left: 0; top: 0; line-height: 1; opacity: .5; }
+  #pw-field .pw-fruit { position: absolute; left: 0; top: 0; line-height: 1; margin: -26px 0 0 -26px; font-size: 48px; will-change: transform; }
+  #pw-dog { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; will-change: transform; }
+  #pw-dog .pw-hop, #pw-dog .pw-flip, #pw-dog .pw-bob { display: block; width: 100%; height: 100%; text-align: center; line-height: 1; }
+  #pw-dog img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  #pw-tray {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 5; pointer-events: none;
+    display: flex; gap: 6px; padding: 6px 10px; border-radius: 22px; background: rgba(255,255,255,.7);
+  }
+  #pw-tray span { width: 34px; height: 34px; border-radius: 50%; background: rgba(0,0,0,.08); font-size: 26px; line-height: 34px; text-align: center; }
+  #pw-tray span.on { background: #fff; }
+  .pad-live { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
+  #pad-ring { position: relative; flex: 0 0 80px; width: 80px; height: 80px; border-radius: 50%; background: #E8EEFA; box-shadow: inset 0 0 0 3px #C9D5EE; }
+  #pad-dot { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #FF7EB6; }
+  #pad-btns { font-size: 18px; font-weight: 700; }
+  #pad-list { margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; opacity: .75; word-break: break-all; }
+  .hh-card .hh-pad { position: absolute; left: 4px; top: 2px; font-size: 14px; font-style: normal; }
+
   @media (prefers-reduced-motion: reduce) {
     .slot .cur, .slot.open .an { transition-duration: .01s; transition-delay: 0s; }
     .ck-stars i, .ck-orb, .ck-sky { animation: none; transition-duration: .01s; }
@@ -2067,6 +2099,21 @@
     <div class="fx" id="fx-karuta"></div>
   </section>
 
+  <section class="stage" id="stage-padpon" aria-label="ボタンぽん" hidden>
+    <div id="pp-sky"></div>
+    <div id="pp-tint"></div>
+    <div id="pp-layer"></div>
+    <div class="fx" id="fx-padpon"></div>
+    <div class="pad-hint" id="pp-hint" hidden>🎮 コントローラーの ボタンを おしてね</div>
+  </section>
+
+  <section class="stage" id="stage-padwalk" aria-label="おさんぽ" hidden>
+    <div id="pw-field"></div>
+    <div id="pw-tray" aria-hidden="true"></div>
+    <div class="fx" id="fx-padwalk"></div>
+    <div class="pad-hint" id="pw-hint" hidden>🎮 コントローラーで うごかしてね</div>
+  </section>
+
   <section class="stage" id="stage-neko" aria-label="ねこさがし" hidden>
     <div class="nk-bg" id="nk-bg" aria-hidden="true"></div>
     <div class="nk-world" id="nk-world"></div>
@@ -2164,7 +2211,7 @@
         <div class="hgrid" id="hh-grid"></div>
         <p class="setmsg" id="hh-msg" hidden>さいごの 1つは かくせません</p>
         <button class="sbtn" id="hh-all" type="button">ぜんぶ だす</button>
-        <p class="note">タップで だす／かくす。かくした あそびは どのホームにも でません。</p></div>
+        <p class="note">タップで だす／かくす。かくした あそびは どのホームにも でません。🎮 の あそびは コントローラーが つながっている ときだけ でます。</p></div>
       <div class="setgrp stats" id="statsgrp"><h3>あそびの きろく</h3>
         <div class="st-empty" id="st-empty" hidden>まだ きろくが ありません。ゲームで あそぶと ここに でます</div>
         <div id="st-main">
@@ -2226,6 +2273,11 @@
         <p class="setmsg" id="fam-msg" hidden></p>
         <button class="sbtn" id="fam-reset" type="button">もとに もどす</button>
       </div>
+      <div class="setgrp" id="pad-grp"><h3>コントローラー</h3>
+        <p class="note" id="pad-st">つながっていません。コントローラーの ボタンを おすと みつかります。</p>
+        <ul id="pad-list"></ul>
+        <div class="pad-live" id="pad-live"><div id="pad-ring"><div id="pad-dot"></div></div><div id="pad-btns">ボタン: —</div></div>
+        <p class="note">つながっている ときだけ ホームに「ボタンぽん」「おさんぽ」が でます。</p></div>
       <div class="setgrp" id="ph-grp"><h3>へんしんの しゃしん</h3>
         <p class="note" id="ph-count">まだ しゃしんは ありません</p>
         <p class="note" id="ph-keep" hidden></p>
@@ -7139,16 +7191,40 @@
       else { el.textContent = 'へんしん カメラ: まだ。インターネットに つないで もういちど おしてください'; btn.disabled = false; btn.hidden = false; }
     }, 300000);
   });
+  /* せってい: コントローラー（つながっているか・ボタン・スティックを ライブで みる） */
+  var padStEl = $('#pad-st'), padListEl = $('#pad-list'), padBtnsEl = $('#pad-btns'), padDotEl = $('#pad-dot'), padRaf = 0, padSig = null, padTxt = '';
+  function padSetRefresh() {
+    var L = padList(), sig = L.map(function (g) { return g.index + '|' + g.id + '|' + g.mapping; }).join(';');
+    if (sig === padSig) return;
+    padSig = sig;
+    padStEl.textContent = L.length ? 'つながっています（' + L.length + ' こ）' : 'つながっていません。コントローラーの ボタンを おすと みつかります。';
+    padListEl.textContent = '';
+    L.forEach(function (g) {
+      var li = document.createElement('li');
+      li.textContent = String(g.id).slice(0, 40) + ' ・ ' + (g.mapping === 'standard' ? 'standard' : 'とくべつ');
+      padListEl.appendChild(li);
+    });
+  }
+  function padLive() {
+    if (!setOpen) { padRaf = 0; return; }
+    padRaf = requestAnimationFrame(padLive);
+    padSetRefresh();
+    var r = padRead(), t = 'ボタン: ' + (r.down.length ? r.down.join(' ') : '—');
+    if (t !== padTxt) { padTxt = t; padBtnsEl.textContent = t; }
+    padDotEl.style.transform = 'translate(' + (r.x * 29).toFixed(1) + 'px,' + (r.y * 29).toFixed(1) + 'px)';
+  }
+  function padOpenSettings() { padSig = null; padTxt = ''; cancelAnimationFrame(padRaf); padRaf = requestAnimationFrame(padLive); }
+  function padCloseSettings() { cancelAnimationFrame(padRaf); padRaf = 0; }
   function openSettings() {
     setOpen = true; offStatus(); faceStatus();
     if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
     ctMsg.hidden = true; diagEl.hidden = true;
     famSync(); famMsgShow(''); famDisarm();
-    segRefresh(); hhRender(); setSheet.hidden = false; statsRender(); phOpenSettings();
+    segRefresh(); hhRender(); setSheet.hidden = false; statsRender(); phOpenSettings(); padOpenSettings();
     var body = setSheet.querySelector('.setbody'); if (body) body.scrollTop = 0;
   }
   function closeSettings() {
-    ctStop(); famDisarm(); phCloseSettings(); setSheet.hidden = true; setOpen = false; saveSettings(); if (!cur) { homeShow(); swReloadMaybe(); }
+    ctStop(); famDisarm(); phCloseSettings(); padCloseSettings(); setSheet.hidden = true; setOpen = false; saveSettings(); if (!cur) { homeShow(); swReloadMaybe(); }
   }
   $('#setx').addEventListener('click', closeSettings);
   /* おとなの ゲート: ながおしの あと、2けたの たしざんを とけたときだけ openSettings() */
@@ -12238,6 +12314,292 @@
     }
   };
 
+  /* ====== コントローラー（Gamepad API）。つながっている ときだけ ホームに ボタンぽん・おさんぽ ====== */
+  var PAD_IDS = { padpon: 1, padwalk: 1 };
+  function padList() {   /* つながっている パッドぜんぶ（Joy-Con の L と R は 2 こに みえることが ある） */
+    var o = [];
+    try {
+      if (navigator.getGamepads) Array.from(navigator.getGamepads() || []).filter(Boolean).forEach(function (g) { if (g.connected) o.push(g); });
+    } catch (e) {}
+    return o;
+  }
+  function padConnected() { return padList().length > 0; }
+  var padPrev = {};   /* パッドごとの まえの ボタン */
+  /* まいフレーム よむ。ボタンは どれでも（ばんごうは きにしない）。スティックは (0,1) と (2,3) の つよい ほう。
+     じゅうじキー（12〜15）と ハット（axes[9]）は ぜんりょく。 */
+  function padRead() {
+    var r = { x: 0, y: 0, mag: 0, pressed: [], down: [] }, best = 0, sx = 0, sy = 0, dx = 0, dy = 0, seen = {};
+    padList().forEach(function (g) {
+      var a = g.axes || [], b = g.buttons || [], prev = padPrev[g.index] || [], now = [], i, m;
+      seen[g.index] = 1;
+      for (i = 0; i + 1 < a.length && i < 4; i += 2) { m = Math.sqrt(a[i] * a[i] + a[i + 1] * a[i + 1]); if (m > best) { best = m; sx = a[i]; sy = a[i + 1]; } }
+      if (a.length > 9 && Math.abs(a[9]) <= 1.0) {   /* ハット: -1 うえ、45° ずつ みぎまわり */
+        var ang = Math.round((a[9] + 1) * 4) * Math.PI / 4; dx += Math.sin(ang); dy -= Math.cos(ang);
+      }
+      for (i = 0; i < b.length; i++) {
+        var on = !!b[i] && (b[i].pressed || b[i].value > 0.5);
+        now[i] = on;
+        if (on) { r.down.push(i); if (!prev[i]) r.pressed.push(i); }
+      }
+      if (g.mapping === 'standard') {
+        if (now[12]) dy -= 1; if (now[13]) dy += 1; if (now[14]) dx -= 1; if (now[15]) dx += 1;
+      }
+      padPrev[g.index] = now;
+    });
+    Object.keys(padPrev).forEach(function (k) { if (!seen[k]) delete padPrev[k]; });
+    var dm = Math.sqrt(dx * dx + dy * dy);
+    if (dm > 0.01) { r.x = dx / dm; r.y = dy / dm; r.mag = 1; }
+    else if (best >= 0.2) {
+      var k = (Math.min(best, 1) - 0.2) / 0.8;
+      r.x = sx / best * k; r.y = sy / best * k; r.mag = k;
+    }
+    return r;
+  }
+  var padWas = padConnected();
+  function padCheck() {   /* つながった／きれた ときだけ ホームを つくりなおす */
+    var n = padConnected();
+    if (n === padWas) return;
+    padWas = n;
+    if (!cur) homeShow();
+  }
+  window.addEventListener('gamepadconnected', padCheck);
+  window.addEventListener('gamepaddisconnected', padCheck);
+  setInterval(function () { if (!cur) padCheck(); }, 1000);   /* Safari が イベントを ださないことが あるので ホームでは ときどき しらべる */
+  function padClamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  /* ====== ボタンぽん（どの ボタンでも かたちが ぽん。おとだけ） ====== */
+  var ppStage = $('#stage-padpon'), ppLayer = $('#pp-layer'), ppTint = $('#pp-tint'), ppSky = $('#pp-sky'), ppFx = $('#fx-padpon'), ppHint = $('#pp-hint');
+  var PP_COL = ['#FF8FA3', '#FFB86B', '#FFE066', '#8EE08E', '#6FD6E8', '#7FB2FF', '#B79BFF', '#FF9AD5'];
+  var PP_NOTE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];   /* ドレミソラ（どう ならしても きれい） */
+  var PP_SHAPE = [
+    '<circle cx="50" cy="50" r="42"/>',
+    '<polygon points="50,8 94,88 6,88"/>',
+    '<rect x="10" y="10" width="80" height="80" rx="14"/>',
+    '<polygon points="50,6 61,38 95,38 67,58 78,92 50,71 22,92 33,58 5,38 39,38"/>',
+    '<path d="M50 90 C8 58 4 30 25 17 C40 9 50 22 50 30 C50 22 60 9 75 17 C96 30 92 58 50 90 Z"/>',
+    '<polygon points="50,5 95,50 50,95 5,50"/>'];
+  var ppn = { on: false, raf: 0, last: 0, W: 0, H: 0, pops: 0, lastBtn: -1, at: {}, live: [], ox: 0, oy: 0, hint: false, sky: [] };
+  function ppSize() {
+    var r = ppStage.getBoundingClientRect(); ppn.W = r.width; ppn.H = r.height;
+  }
+  function ppKill(o) { try { o.a.cancel(); } catch (e) {} if (o.el.parentNode) o.el.remove(); }
+  function ppPop(i, px, py) {
+    var now = performance.now();
+    if (now - (ppn.at[i] || -1e9) < 80) return;
+    ppn.at[i] = now;
+    var col = PP_COL[i % PP_COL.length], size = Math.max(90, Math.round(Math.min(ppn.W, ppn.H) * 0.4)), m = size / 2 + 10;
+    var x = px == null ? rand(m, Math.max(m, ppn.W - m)) : padClamp(px, m, Math.max(m, ppn.W - m));
+    var y = py == null ? rand(m, Math.max(m, ppn.H - m - 40)) : padClamp(py, m, Math.max(m, ppn.H - m));
+    var el = document.createElement('div');
+    el.className = 'pp-shape'; el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.width = el.style.height = size + 'px';
+    el.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="' + col + '" stroke="#7A5A4A" stroke-width="5" stroke-linejoin="round">' + PP_SHAPE[i % PP_SHAPE.length] + '</g></svg>';
+    ppLayer.appendChild(el);
+    var T = 'translate(-50%,-50%) ', o = { el: el, a: null };
+    o.a = el.animate(reduce ? [
+      { transform: T + 'scale(1)', opacity: 1 }, { transform: T + 'scale(1)', opacity: 1, offset: 0.6 }, { transform: T + 'scale(1)', opacity: 0 }
+    ] : [
+      { transform: T + 'scale(0)', opacity: 0 },
+      { transform: T + 'scale(1.18)', opacity: 1, offset: 0.14 },
+      { transform: T + 'scale(1)', opacity: 1, offset: 0.24 },
+      { transform: T + 'translateY(-28px) scale(1)', opacity: 1, offset: 0.55 },
+      { transform: T + 'translateY(-110px) scale(.9)', opacity: 0 }
+    ], { duration: reduce ? 700 : 1500, easing: 'ease-out', fill: 'forwards' });
+    o.a.onfinish = function () { var k = ppn.live.indexOf(o); if (k >= 0) ppn.live.splice(k, 1); ppKill(o); };
+    ppn.live.push(o);
+    while (ppn.live.length > 12) ppKill(ppn.live.shift());
+    ppTint.style.background = col;
+    ppTint.animate([{ opacity: 0 }, { opacity: 0.4, offset: 0.2 }, { opacity: 0 }], { duration: reduce ? 300 : 800, easing: 'ease-out' });
+    burst(ppFx, x, y, { n: 6, colors: [col, '#fff'], far: 0.8 });
+    tone(PP_NOTE[i % PP_NOTE.length], 0.4, 'triangle', 0.16);
+    tone(PP_NOTE[i % PP_NOTE.length] * 2, 0.2, 'sine', 0.05, 0, 0.02);
+    ppn.pops++; ppn.lastBtn = i;
+  }
+  function ppTap(e) {
+    var r = ppStage.getBoundingClientRect();
+    ppPop(Math.floor(rand(0, PP_COL.length)), e.clientX - r.left, e.clientY - r.top);
+  }
+  function ppFrame(ts) {
+    if (!ppn.on) return;
+    ppn.raf = requestAnimationFrame(ppFrame);
+    var dt = Math.min(0.05, (ts - ppn.last) / 1000 || 0.016); ppn.last = ts;
+    var r = padRead();
+    r.pressed.forEach(function (i) { ppPop(i); });
+    ppn.ox += (r.x * 150 + 5) * dt; ppn.oy += r.y * 150 * dt;   /* スティックで くもと ほしが ゆっくり ながれる */
+    ppn.sky.forEach(function (s) {
+      var x = ((s.x + ppn.ox * s.d) % (ppn.W + 120) + ppn.W + 120) % (ppn.W + 120) - 60, y = ((s.y + ppn.oy * s.d) % (ppn.H + 120) + ppn.H + 120) % (ppn.H + 120) - 60;
+      s.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+    });
+    var h = !padConnected();
+    if (h !== ppn.hint) { ppn.hint = h; ppHint.hidden = !h; }
+  }
+  games.padpon = {
+    el: ppStage,
+    enter: function () {
+      ppSize(); ppn.on = true; ppn.ox = ppn.oy = 0; ppn.at = {}; ppn.live = []; ppn.lastBtn = -1; ppn.pops = 0;
+      ppLayer.innerHTML = ''; ppFx.innerHTML = ''; ppSky.innerHTML = ''; ppn.sky = [];
+      ['☁️', '⭐', '☁️', '✨', '☁️', '⭐', '☁️', '✨'].forEach(function (e, i) {
+        var el = document.createElement('span'); el.textContent = e; el.style.fontSize = (34 + (i % 3) * 14) + 'px';
+        ppSky.appendChild(el);
+        ppn.sky.push({ el: el, x: rand(0, ppn.W), y: rand(0, ppn.H), d: 0.5 + (i % 4) * 0.35 });
+      });
+      ppn.hint = !padConnected(); ppHint.hidden = !ppn.hint;
+      padRead();   /* いま おしている ボタンは ぽん しない */
+      ppStage.addEventListener('pointerdown', ppTap);
+      ppn.last = performance.now(); ppn.raf = requestAnimationFrame(ppFrame);
+    },
+    leave: function () {
+      ppn.on = false; cancelAnimationFrame(ppn.raf); ppn.raf = 0;
+      ppStage.removeEventListener('pointerdown', ppTap);
+      ppn.live.forEach(ppKill); ppn.live = [];
+      ppLayer.innerHTML = ''; ppFx.innerHTML = ''; ppSky.innerHTML = ''; ppn.sky = [];
+    },
+    resize: function () { if (ppn.on) ppSize(); },
+    _t: function () { return { pops: ppn.pops, live: ppn.live.length, last: ppn.lastBtn, raf: !!ppn.raf, hint: !ppHint.hidden }; }
+  };
+
+  /* ====== おさんぽ（スティックで いぬを うごかして くだものを あつめる。おとだけ） ====== */
+  var pwStage = $('#stage-padwalk'), pwField = $('#pw-field'), pwTray = $('#pw-tray'), pwFx = $('#fx-padwalk'), pwHint = $('#pw-hint');
+  var PW_FRUIT = ['🍎', '🍌', '🍓', '🍇', '🍊', '🍑', '🍒', '🍉'];
+  var PW_GRASS = [[8, 18], [30, 70], [55, 30], [78, 82], [90, 40], [18, 88], [66, 58], [44, 92]];
+  var pwk = { on: false, raf: 0, last: 0, W: 0, H: 0, x: 0, y: 0, size: 90, dir: 1, moving: false, t: 0, bob: 0, fruits: [], got: 0, total: 5, round: 0,
+    hopUntil: 0, hopAt: 0, drag: false, tx: 0, ty: 0, hint: false, tms: [], dog: null, hop: null, flip: null, bobEl: null };
+  function pwMeasure() {
+    var r = pwStage.getBoundingClientRect(), ow = pwk.W, oh = pwk.H;
+    pwk.W = r.width; pwk.H = r.height;
+    pwk.size = Math.round(padClamp(Math.min(pwk.W, pwk.H) * 0.24, 72, 90));
+    if (pwk.dog) { pwk.dog.style.width = pwk.dog.style.height = pwk.size + 'px'; pwk.dog.style.fontSize = Math.round(pwk.size * 0.85) + 'px'; }
+    if (ow && oh) { pwk.x *= pwk.W / ow; pwk.y *= pwk.H / oh; pwk.fruits.forEach(function (f) { f.x *= pwk.W / ow; f.y *= pwk.H / oh; pwFruitPos(f); }); }
+    pwk.x = padClamp(pwk.x, pwk.size / 2, pwk.W - pwk.size / 2); pwk.y = padClamp(pwk.y, pwk.size / 2, pwk.H - pwk.size / 2);
+  }
+  function pwFruitPos(f) { f.el.style.transform = 'translate(' + f.x.toFixed(1) + 'px,' + f.y.toFixed(1) + 'px)'; }
+  function pwTrayBuild(n) {
+    pwTray.textContent = '';
+    for (var i = 0; i < n; i++) pwTray.appendChild(document.createElement('span'));
+  }
+  function pwAddFruit(x, y, e) {
+    var el = document.createElement('span'); el.className = 'pw-fruit'; el.textContent = e;
+    pwField.appendChild(el);
+    var f = { el: el, x: x, y: y, e: e }; pwFruitPos(f); pwk.fruits.push(f);
+  }
+  function pwNewRound() {
+    pwk.tms.forEach(clearTimeout); pwk.tms = [];
+    pwk.fruits.forEach(function (f) { f.el.remove(); }); pwk.fruits = [];
+    pwk.got = 0; pwk.total = 5; pwk.round++;
+    pwTrayBuild(5);
+    var es = shuffle(PW_FRUIT).slice(0, 5), pts = [], mx = 50, top = 84, bot = pwk.H - 84, dmin = Math.min(pwk.W, pwk.H) * 0.34, tries;
+    for (var i = 0; i < 5; i++) {
+      var p = null;
+      for (tries = 0; tries < 80; tries++) {
+        var c = { x: rand(mx, Math.max(mx + 1, pwk.W - mx)), y: rand(top, Math.max(top + 1, bot)) };
+        var d = dmin * (1 - tries / 100);
+        if (Math.hypot(c.x - pwk.x, c.y - pwk.y) < d + pwk.size * 0.5) continue;
+        if (pts.some(function (q) { return Math.hypot(c.x - q.x, c.y - q.y) < d * 0.8; })) continue;
+        p = c; break;
+      }
+      if (!p) p = { x: rand(mx, Math.max(mx + 1, pwk.W - mx)), y: rand(top, Math.max(top + 1, bot)) };
+      pts.push(p); pwAddFruit(p.x, p.y, es[i]);
+    }
+  }
+  function pwCollect(f) {
+    pwk.fruits.splice(pwk.fruits.indexOf(f), 1);
+    var n = ++pwk.got, slot = pwTray.children[n - 1];
+    tone([523.25, 587.33, 659.25, 783.99, 880, 1046.5][Math.min(n - 1, 5)], 0.3, 'triangle', 0.16);
+    tone([523.25, 587.33, 659.25, 783.99, 880, 1046.5][Math.min(n - 1, 5)] * 2, 0.18, 'sine', 0.05, 0, 0.03);
+    burst(pwFx, f.x, f.y, { n: 8, emoji: ['✨', '⭐', '💫'] });
+    if (slot) {
+      var c = centerIn(slot, pwFx), el = f.el;
+      var a = el.animate([
+        { transform: 'translate(' + f.x + 'px,' + f.y + 'px) scale(1)' },
+        { transform: 'translate(' + c.x + 'px,' + c.y + 'px) scale(.6)' }], { duration: reduce ? 150 : 550, easing: 'ease-in', fill: 'forwards' });
+      a.onfinish = function () { el.remove(); slot.textContent = f.e; slot.className = 'on'; };
+    } else f.el.remove();
+    if (!pwk.fruits.length) {   /* ぜんぶ あつめた → おいわい → 2びょうあとに つぎ */
+      for (var i = 0; i < 5; i++) {
+        pwk.tms.push(setTimeout(function () { if (pwk.on) burst(pwFx, rand(40, pwk.W - 40), rand(80, pwk.H - 80), { n: 10, emoji: ['🎉', '✨', '⭐', '🎊', '💖'], far: 1.3 }); }, i * 160));
+      }
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function (fr, k) { tone(fr, 0.3, 'triangle', 0.16, 0, 0.35 + k * 0.1); });
+      pwk.tms.push(setTimeout(function () { if (pwk.on) pwNewRound(); }, 2000));
+    }
+  }
+  function pwHop() {
+    var now = performance.now();
+    if (now - pwk.hopAt < 120) return;
+    pwk.hopAt = now; pwk.hopUntil = now + (reduce ? 150 : 400);
+    tone(280, 0.22, 'sine', 0.16, 620);
+    pwk.hop.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(' + (-Math.round(pwk.size * 0.45)) + 'px)', offset: 0.5 }, { transform: 'translateY(0)' }], { duration: reduce ? 150 : 400, easing: 'ease-out' });
+  }
+  function pwDrag(e) {
+    if (!pwk.drag) return;
+    var r = pwStage.getBoundingClientRect(); pwk.tx = e.clientX - r.left; pwk.ty = e.clientY - r.top;
+  }
+  function pwDown(e) { pwk.drag = true; pwDrag(e); }
+  function pwUp() { pwk.drag = false; }
+  function pwFrame(ts) {
+    if (!pwk.on) return;
+    pwk.raf = requestAnimationFrame(pwFrame);
+    var dt = Math.min(0.05, (ts - pwk.last) / 1000 || 0.016); pwk.last = ts;
+    var r = padRead(), sp = Math.min(pwk.W, pwk.H) * 0.45, mx = 0, my = 0;
+    if (r.pressed.length) pwHop();
+    if (r.mag > 0) { mx = r.x; my = r.y; }
+    else if (pwk.drag) {
+      var dx = pwk.tx - pwk.x, dy = pwk.ty - pwk.y, d = Math.sqrt(dx * dx + dy * dy);
+      if (d > 6) { mx = dx / d * Math.min(1, d / 40); my = dy / d * Math.min(1, d / 40); }
+    }
+    pwk.moving = Math.abs(mx) + Math.abs(my) > 0.01;
+    if (pwk.moving) {
+      pwk.x = padClamp(pwk.x + mx * sp * dt, pwk.size / 2, pwk.W - pwk.size / 2); pwk.y = padClamp(pwk.y + my * sp * dt, pwk.size / 2, pwk.H - pwk.size / 2);
+      if (Math.abs(mx) > 0.05) pwk.dir = mx > 0 ? 1 : -1;
+      pwk.t += dt * 14; pwk.bob = -Math.abs(Math.sin(pwk.t)) * 6;
+    } else pwk.bob *= 0.8;
+    pwk.dog.style.transform = 'translate(' + (pwk.x - pwk.size / 2).toFixed(1) + 'px,' + (pwk.y - pwk.size / 2).toFixed(1) + 'px)';
+    pwk.flip.style.transform = 'scaleX(' + (pwk.dir > 0 ? -1 : 1) + ')';
+    pwk.bobEl.style.transform = 'translateY(' + pwk.bob.toFixed(1) + 'px)';
+    pwk.fruits.slice().forEach(function (f) { if (Math.hypot(f.x - pwk.x, f.y - pwk.y) < pwk.size * 0.7) pwCollect(f); });
+    var h = !padConnected();
+    if (h !== pwk.hint) { pwk.hint = h; pwHint.hidden = !h; }
+  }
+  games.padwalk = {
+    el: pwStage,
+    enter: function () {
+      pwField.innerHTML = ''; pwFx.innerHTML = ''; pwk.fruits = []; pwk.tms = []; pwk.round = 0; pwk.W = pwk.H = 0;
+      PW_GRASS.forEach(function (g, i) {
+        var s = document.createElement('span'); s.className = 'pw-grass'; s.textContent = i % 2 ? '🌼' : '🌿'; s.style.fontSize = '28px';
+        s.style.left = g[0] + '%'; s.style.top = g[1] + '%'; pwField.appendChild(s);
+      });
+      var dog = document.createElement('div'); dog.id = 'pw-dog';
+      dog.innerHTML = '<span class="pw-hop"><span class="pw-flip"><span class="pw-bob"></span></span></span>';
+      pwField.appendChild(dog);
+      pwk.dog = dog; pwk.hop = dog.firstChild; pwk.flip = pwk.hop.firstChild; pwk.bobEl = pwk.flip.firstChild;
+      var img = new Image(); img.alt = ''; img.draggable = false; img.src = ANI_IMG.inu;
+      var be = pwk.bobEl; be.textContent = '🐶';
+      img.onload = function () { be.textContent = ''; be.appendChild(img); };
+      pwMeasure(); pwk.x = pwk.W / 2; pwk.y = pwk.H / 2; pwk.dir = 1; pwk.bob = 0; pwk.moving = false; pwk.drag = false; pwk.hopUntil = 0; pwk.hopAt = 0;
+      pwk.on = true;
+      pwNewRound();
+      pwk.hint = !padConnected(); pwHint.hidden = !pwk.hint;
+      padRead();
+      pwStage.addEventListener('pointerdown', pwDown); pwStage.addEventListener('pointermove', pwDrag);
+      window.addEventListener('pointerup', pwUp); window.addEventListener('pointercancel', pwUp);
+      pwk.last = performance.now(); pwk.raf = requestAnimationFrame(pwFrame);
+    },
+    leave: function () {
+      pwk.on = false; cancelAnimationFrame(pwk.raf); pwk.raf = 0;
+      pwk.tms.forEach(clearTimeout); pwk.tms = [];
+      pwStage.removeEventListener('pointerdown', pwDown); pwStage.removeEventListener('pointermove', pwDrag);
+      window.removeEventListener('pointerup', pwUp); window.removeEventListener('pointercancel', pwUp);
+      pwk.drag = false; pwk.fruits = []; pwField.innerHTML = ''; pwFx.innerHTML = ''; pwTray.textContent = ''; pwk.dog = null;
+    },
+    resize: function () { if (pwk.on) pwMeasure(); },
+    _place: function (list) {   /* テスト用: くだものを おきたい ところ（ステージの CSS px）に */
+      pwk.tms.forEach(clearTimeout); pwk.tms = [];
+      pwk.fruits.forEach(function (f) { f.el.remove(); }); pwk.fruits = []; pwk.got = 0; pwk.total = list.length; pwTrayBuild(list.length);
+      list.forEach(function (p, i) { var q = Array.isArray(p) ? { x: p[0], y: p[1] } : p; pwAddFruit(q.x, q.y, PW_FRUIT[i % PW_FRUIT.length]); });
+    },
+    _t: function () {
+      return { x: pwk.x, y: pwk.y, fruits: pwk.fruits.length, got: pwk.got, round: pwk.round, hop: performance.now() < pwk.hopUntil, raf: !!pwk.raf, hint: !pwHint.hidden };
+    }
+  };
+
   /* ---------- ホーム ---------- */
   var homeEl = $('#home'), homeBtn = $('#homebtn');
   var ICO = {
@@ -12311,13 +12673,15 @@
     kao:   { ico: '🐼', lab: 'かおスロット', br: 'かお', c: '#FFE3C8', say: 'かおすろっと！' },
     tsumiki: { ico: '🧱', lab: 'つみき', c: '#FFE0C2', say: 'つみき！' },
     horu:  { ico: '🦀', lab: 'ほりほり', c: '#F3DDB0', say: 'ほりほり！' },
-    karuta: { ico: '🎴', lab: 'カルタ', c: '#FFE1C7', say: 'かるた！' }
+    karuta: { ico: '🎴', lab: 'カルタ', c: '#FFE1C7', say: 'かるた！' },
+    padpon: { ico: '🎮', lab: 'ボタンぽん', c: '#FFD0E0', say: 'ぼたんぽん！' },
+    padwalk: { ico: '🕹️', lab: 'おさんぽ', c: '#CFF0C8', say: 'おさんぽ！' }
   };
   // ホームの並び。新しいゲームは最後に足す（9 個ずつ自動でページになる）
   var HORDER = ['sky', 'zoo', 'paint', 'baa', 'phone', 'train', 'shop', 'nurie', 'sticker',
     'touch', 'find', 'count', 'num', 'aiueo', 'abc', 'clock', 'shape', 'yubi',
     'koro', 'drive', 'piano', 'pinball', 'neko', 'voice', 'nami', 'mix', 'suna',
-    'kiru', 'hami', 'kaeru', 'dokoka', 'henshin', 'kao', 'tsumiki', 'horu', 'karuta'];
+    'kiru', 'hami', 'kaeru', 'dokoka', 'henshin', 'kao', 'tsumiki', 'horu', 'karuta', 'padpon', 'padwalk'];
   /* ---- ホームの かたち: page / scroll / bubble / box（S.home）。かくした あそびは ponpon.home.v1 ---- */
   var HM_KEY = 'ponpon.home.v1', hmHide = {};
   (function () {
@@ -12325,9 +12689,10 @@
       var o = JSON.parse(window.localStorage.getItem(HM_KEY) || 'null');
       if (o && Array.isArray(o.hide)) o.hide.forEach(function (id) { if (TD[id]) hmHide[id] = true; });
     } catch (e) {}
-    if (!hmVisible().length) hmHide = {};   /* ぜんぶ かくれていたら ぜんぶ だす */
+    if (!HORDER.some(function (id) { return !PAD_IDS[id] && !hmHide[id]; })) hmHide = {};   /* ぜんぶ かくれていたら ぜんぶ だす */
   })();
-  function hmVisible() { return HORDER.filter(function (id) { return !hmHide[id]; }); }
+  /* コントローラーの あそびは つながっている ときだけ */
+  function hmVisible() { var pad = padConnected(); return HORDER.filter(function (id) { return !hmHide[id] && (!PAD_IDS[id] || pad); }); }
   function hmSaveHide() {
     try { window.localStorage.setItem(HM_KEY, JSON.stringify({ v: 1, hide: HORDER.filter(function (id) { return hmHide[id]; }) })); } catch (e) {}
   }
@@ -12781,10 +13146,10 @@
       var t = TD[id], b = document.createElement('button');
       b.type = 'button'; b.className = 'hh-card'; b.style.setProperty('--c', t.c); b.setAttribute('data-id', id);
       b.setAttribute('aria-pressed', String(!hmHide[id]));
-      b.innerHTML = '<span class="hh-ico">' + (ICO[id] ? '<img src="' + ICO[id] + '" alt="" draggable="false">' : (t.html || t.ico)) + '</span><span class="hh-lab">' + (t.br ? t.lab.replace(t.br, t.br + '<br>') : t.lab) + '</span>';
+      b.innerHTML = '<span class="hh-ico">' + (ICO[id] ? '<img src="' + ICO[id] + '" alt="" draggable="false">' : (t.html || t.ico)) + '</span><span class="hh-lab">' + (t.br ? t.lab.replace(t.br, t.br + '<br>') : t.lab) + '</span>' + (PAD_IDS[id] ? '<i class="hh-pad">🎮</i>' : '');
       b.addEventListener('click', function () {
         if (!hmHide[id]) {
-          if (hmVisible().length <= 1) {
+          if (!PAD_IDS[id] && HORDER.filter(function (k) { return !PAD_IDS[k] && !hmHide[k]; }).length <= 1) {
             hhMsg.hidden = false; clearTimeout(hhMsgT); hhMsgT = setTimeout(function () { hhMsg.hidden = true; }, 2500);
             return;
           }
