@@ -1332,6 +1332,23 @@ const TV = (name, vps, fn) => vps.forEach((vp, i) => T(name + '-' + vp.width + '
     ok((await tA()).dc === 'open' && (await tB()).dc === 'open' && (await tA()).conn === 'connected', 'tvcall: data channel open, connected');
     ok(await A.locator('#tv-hang').isVisible() && await A.locator('#tv-self').isVisible() && await B.locator('#tv-remote').isVisible(), 'tvcall: remote full screen, self view, 📴');
     await A.screenshot({ path: SP + '/tvcall-call.png' });
+    // へんしん: でんわの カメラを かりて へんしんの えを あいてに おくる（ふたつめの カメラは ひらかない）
+    ok(await A.locator('#tv-hen').isVisible() && (await A.locator('#tv-hen').boundingBox()).width >= 80 && (await tA()).src === 'camera', 'tvcall: ✨ へんしん button, call sends the camera');
+    await A.click('#tv-hen');
+    await A.waitForSelector('#stage-henshin', { state: 'visible' });
+    const hA = () => A.evaluate(() => window.__hs._t());
+    ok(await until(async () => { const h = await hA(); return h.shared && h.pip && h.cam && h.frames > 3; }, 8000) && !(await hA()).flip && (await hA()).tracks === 0, 'tvcall: henshin in a call borrows the call camera, no flip, pip shown ' + JSON.stringify(await hA()));
+    ok(await until(async () => (await tA()).src === 'henshin', 5000), 'tvcall: the call now sends the henshin picture ' + JSON.stringify(await tA()));
+    const pipb = await A.locator('#hs-pip').boundingBox();
+    ok(pipb.width >= 80 && pipb.height >= 80 && pipb.x >= 0 && pipb.y >= 0 && pipb.x + pipb.width <= 390, 'tvcall: pip is big and on screen ' + JSON.stringify(pipb));
+    const vf = () => B.evaluate(() => { const q = document.querySelector('#tv-remote').getVideoPlaybackQuality(); return q.totalVideoFrames; });
+    const f0 = await vf(); await sleep(1200);
+    ok((await tB()).phase === 'call' && (await tB()).remoteW > 0 && await vf() > f0, 'tvcall: B keeps receiving frames from the henshin picture ' + f0 + ' -> ' + await vf());
+    await A.evaluate(() => window.__hs._lm(2));
+    await A.click('#hs-pip');
+    ok(await until(async () => { const t = await tA(); return t.phase === 'call' && !t.bg && t.src === 'camera'; }, 5000) && await A.locator('#tv-hang').isVisible(), 'tvcall: tapping the pip returns to the call with the camera ' + JSON.stringify(await tA()));
+    const f1 = await vf(); await sleep(1000);
+    ok(await vf() > f1 && (await tB()).remoteW > 0, 'tvcall: B still receives the camera after returning');
     // ホームに もどっても きれない: うらで つづき、🏠 の ひだりの ピルから もどる
     await A.click('#homebtn');
     ok(await A.locator('#home').isVisible() && (await tA()).bg === true && await A.locator('#tv-pill').isVisible(), 'tvcall: home keeps the call alive, pill shown ' + JSON.stringify(await tA()));
