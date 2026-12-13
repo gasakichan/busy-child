@@ -43,20 +43,21 @@ const HK = [['function koFrame(ts) {', 'function koFrame(ts) { window.__koFrames
   ['games.horu = {', 'window.__hr = games.horu = {'],
   ['games.karuta = {', 'window.__kru = games.karuta = {'],
   ['games.padpon = {', 'window.__pp = games.padpon = {'],
-  ['games.padwalk = {', 'window.__pw = games.padwalk = {']];
+  ['games.padwalk = {', 'window.__pw = games.padwalk = {'],
+  ['games.tvcall = {', 'window.__tv = games.tvcall = {']];
 for (const [a, b] of HK) { if (!hooked2.includes(a)) throw new Error('hook failed ' + a); hooked2 = hooked2.replace(a, b); }
 hooked = hooked2;
 if (hooked === fs.readFileSync(SITE, 'utf8')) throw new Error('hook failed');
 hooked = hooked.replace(/'assets\//g, "'../../assets/");
 if (!WORKER) fs.writeFileSync(SP + '/hooked7.html', hooked);
 const URL = 'file://' + SP + '/hooked7.html';  // hooked copy lives in tests/out, so point asset paths back at the repo
-const IDS = ['sky','zoo','paint','touch','find','count','num','baa','shop','phone','shape','train','nurie','aiueo','abc','clock','yubi','sticker','koro','drive','piano','pinball','neko','voice','nami','mix','suna','kiru','hami','kaeru','dokoka','henshin','kao','tsumiki','horu','karuta','padpon','padwalk'];
-const LAB = ['ふうせん','どうぶつ','おえかき','いろタッチ','いろさがし','かぞえよう','すうじ','いないいないばあ','おみせやさん','もしもし','かたちはめ','でんしゃ','ぬりえ','あいうえお','ABC','とけい','ゆびのおうち','シールちょう','ころころボール','ドライブ','ピアノ','ピンボール','ねこさがし','ボイスチェンジャー','なみもよう','まぜまぜ','すなば','とんとん','はみがき','かえる','どこかな','へんしん','かおスロット','つみき','ほりほり','カルタ','ボタンぽん','おさんぽ'];
+const IDS = ['sky','zoo','paint','touch','find','count','num','baa','shop','phone','shape','train','nurie','aiueo','abc','clock','yubi','sticker','koro','drive','piano','pinball','neko','voice','nami','mix','suna','kiru','hami','kaeru','dokoka','henshin','kao','tsumiki','horu','karuta','tvcall','padpon','padwalk'];
+const LAB = ['ふうせん','どうぶつ','おえかき','いろタッチ','いろさがし','かぞえよう','すうじ','いないいないばあ','おみせやさん','もしもし','かたちはめ','でんしゃ','ぬりえ','あいうえお','ABC','とけい','ゆびのおうち','シールちょう','ころころボール','ドライブ','ピアノ','ピンボール','ねこさがし','ボイスチェンジャー','なみもよう','まぜまぜ','すなば','とんとん','はみがき','かえる','どこかな','へんしん','かおスロット','つみき','ほりほり','カルタ','テレビでんわ','ボタンぽん','おさんぽ'];
 // ホームの並び（index.html の HORDER と同じ。9 個ずつでページ）
 const HLABS = ['ふうせん','どうぶつ','おえかき','いないいないばあ','もしもし','でんしゃ','おみせやさん','ぬりえ','シールちょう',
   'いろタッチ','いろさがし','かぞえよう','すうじ','あいうえお','ABC','とけい','かたちはめ','ゆびのおうち',
   'ころころボール','ドライブ','ピアノ','ピンボール','ねこさがし','ボイスチェンジャー','なみもよう','まぜまぜ','すなば',
-  'とんとん','はみがき','かえる','どこかな','へんしん','かおスロット','つみき','ほりほり','カルタ'];
+  'とんとん','はみがき','かえる','どこかな','へんしん','かおスロット','つみき','ほりほり','カルタ','テレビでんわ'];
 const NPAGES = Math.ceil(HLABS.length / 9);
 // コントローラーが つながっている ときだけ ホームに でる 2 つ（HORDER の さいご）
 const PLABS = ['ボタンぽん', 'おさんぽ'];
@@ -1297,6 +1298,57 @@ const TV = (name, vps, fn) => vps.forEach((vp, i) => T(name + '-' + vp.width + '
     await fin(p, 'padwalk');
   });
 
+  T('tvcall', async br => {   // テレビでんわ: A が かける（QR）→ B が うける（QR を よむ）→ B の こたえの QR を A が よむ → つながる → ぽん → きる
+    const A = await newPage(br, VP), B = await newPage(br, VP);
+    const tA = () => A.evaluate(() => window.__tv._t()), tB = () => B.evaluate(() => window.__tv._t());
+    await openGame(A, 'tvcall'); await openGame(B, 'tvcall');
+    ok(await until(async () => (await tA()).ready && (await tB()).ready, 8000) && (await tA()).phase === 'start', 'tvcall: the QR libraries load, start screen');
+    ok(await A.locator('#tv-call').isVisible() && await A.locator('#tv-recv').isVisible() && (await said(A)).includes('てれびでんわ！'), 'tvcall: かける / うける buttons, says てれびでんわ！');
+    await A.click('#tv-call');
+    ok(await until(async () => { const t = await tA(); return t.phase === 'offer' && /#tv=O~/.test(t.code); }, 10000), 'tvcall A: かける -> offer QR ' + JSON.stringify(await tA()));
+    const ta = await tA();
+    console.log('tvcall: offer code length ' + ta.code.length + ' qr modules ' + ta.qrN);
+    ok(ta.code.split('#tv=')[1].split('~').length >= 5 && ta.code.length < 260, 'tvcall: the QR string is small (' + ta.code.length + ' chars)');
+    ok(await A.evaluate(() => window.__tv._qrcheck()) === ta.code, 'tvcall: the QR canvas reads back to the same string');
+    await A.screenshot({ path: SP + '/tvcall-offer.png' });
+    await B.click('#tv-recv');
+    ok(await until(async () => (await tB()).phase === 'scan' && (await tB()).scanning, 8000), 'tvcall B: うける -> scan (rear camera open)');
+    await B.screenshot({ path: SP + '/tvcall-scan.png' });
+    ok(await B.evaluate(() => window.__tv._scan('hello')) === false && await B.evaluate(() => window.__tv._scan('A~abc~def')) === false && (await tB()).phase === 'scan', 'tvcall B: junk is ignored, keeps scanning');
+    ok(await B.evaluate(c => window.__tv._scan(c.replace('#tv=O~', '#tv=A~')), ta.code) === false, 'tvcall B: an answer code is ignored by the receiver');
+    await B.evaluate(c => window.__tv._scan(c), ta.code);
+    ok(await until(async () => { const t = await tB(); return t.phase === 'answer' && /#tv=A~/.test(t.code); }, 10000), 'tvcall B: reads the offer -> answer QR ' + JSON.stringify(await tB()));
+    const tb = await tB();
+    console.log('tvcall: answer code length ' + tb.code.length);
+    ok(await B.evaluate(() => window.__tv._qrcheck()) === tb.code, 'tvcall B: answer QR reads back');
+    await B.screenshot({ path: SP + '/tvcall-answer.png' });
+    await A.click('#tv-next');
+    ok(await until(async () => (await tA()).phase === 'scan', 5000), 'tvcall A: つぎへ -> scan');
+    await A.evaluate(c => window.__tv._scan(c.replace('#tv=A~', '#tv=O~')), tb.code);
+    ok((await tA()).phase === 'scan', 'tvcall A: an offer code is ignored by the caller');
+    await A.evaluate(c => window.__tv._scan(c), tb.code);
+    ok(await until(async () => (await tA()).phase === 'call' && (await tB()).phase === 'call', 20000), 'tvcall: both phones are in the call ' + JSON.stringify([await tA(), await tB()]));
+    ok(await until(async () => (await tA()).remoteW > 0 && (await tB()).remoteW > 0, 15000), 'tvcall: both see the other video ' + JSON.stringify([await tA(), await tB()]));
+    ok((await tA()).dc === 'open' && (await tB()).dc === 'open' && (await tA()).conn === 'connected', 'tvcall: data channel open, connected');
+    ok(await A.locator('#tv-hang').isVisible() && await A.locator('#tv-self').isVisible() && await B.locator('#tv-remote').isVisible(), 'tvcall: remote full screen, self view, 📴');
+    await A.screenshot({ path: SP + '/tvcall-call.png' });
+    const b0 = (await tB()).pops;
+    await A.mouse.click(150, 300);
+    ok(await until(async () => (await tB()).pops > b0 && (await tA()).pops >= 1, 4000) && await B.locator('#tv-pops span').count() >= 1, 'tvcall: a tap pops on both screens');
+    ok(!(await said(A)).some(x => x !== 'てれびでんわ！') && !(await said(B)).some(x => x !== 'てれびでんわ！'), 'tvcall: no voice during the call');
+    const hb = await A.locator('#tv-hang').boundingBox();
+    await A.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await A.mouse.down(); await sleep(300); await A.mouse.up();
+    ok((await tA()).phase === 'call', 'tvcall: a short press does not hang up');
+    await A.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await A.mouse.down(); await sleep(1200); await A.mouse.up();
+    ok(await until(async () => (await tA()).phase === 'end' && (await tB()).phase === 'end', 5000), 'tvcall: hold 📴 -> both end');
+    ok((await A.locator('#tv-endmsg').textContent()).includes('おしまい') && await A.locator('#tv-again').isVisible(), 'tvcall: でんわ おしまい + もういちど');
+    await A.click('#tv-again');
+    ok((await tA()).phase === 'start' && !(await tA()).code, 'tvcall: もういちど -> start');
+    await A.click('#homebtn');
+    ok(await A.locator('#home').isVisible(), 'tvcall: back home');
+    await fin(A, 'tvcall A'); await fin(B, 'tvcall B');
+  });
+
   T('pad-home', async br => {   // コントローラーの つなぎかた: ホームの ボタンぽん・おさんぽ と せっていの コントローラー
     const p = await newPage(br, VP, { deny: true, init: padInit(false) });
     const labs = () => labsOf(p, '.hm-page .tile');
@@ -1317,7 +1369,7 @@ const TV = (name, vps, fn) => vps.forEach((vp, i) => T(name + '-' + vp.width + '
     await p.click('#pad-grp .seg[data-k="padRot"] button[data-v="0"]');
     await p.evaluate(() => { window.__pad.axes = [0, 0, 0, 0]; });
     await p.click('#setx');
-    ok(await until(async () => SAME(await labs(), HLABS.concat(PLABS)), 2000) && await p.locator('.hm-page').count() === NPAGES + 1, 'pad-home: with a pad the 2 tiles appear (pages ' + (NPAGES + 1) + ')');
+    ok(await until(async () => SAME(await labs(), HLABS.concat(PLABS)), 2000) && await p.locator('.hm-page').count() === Math.ceil((HLABS.length + 2) / 9), 'pad-home: with a pad the 2 tiles appear (pages ' + Math.ceil((HLABS.length + 2) / 9) + ')');
     await p.evaluate(() => window.__padSet(false));
     ok(await until(async () => SAME(await labs(), HLABS), 2000), 'pad-home: unplugging removes them again');
     await p.evaluate(() => window.__padSet(true));
@@ -1510,7 +1562,7 @@ TV('layout', LAYOUT_VPS, async (br, vp) => {
 }
 /* ---------- 実行 ---------- */
 // 重いブロックから先に始める（ブロックを足したら測って足す）
-const WEIGHT = { 'layout-360x740': 55, 'layout-390x844': 55, 'layout-568x320': 55, 'layout-740x360': 55, 'layout-1024x768': 56, stats: 24, horu: 14, karuta: 11, settings: 11, home: 10, shop: 10, voice: 9, speech: 9, koro: 8, hami: 8, kao: 8, abc: 7, suna: 7, aiueo: 7, henshin: 6, tsumiki: 6, yubi: 6, back: 6, pinball: 6, mix: 6, kiru: 6, dokoka: 5 };  // 概算秒（おもいものから さきに はじめる。ほかは 4 びょう あつかい）
+const WEIGHT = { 'layout-360x740': 55, 'layout-390x844': 55, 'layout-568x320': 55, 'layout-740x360': 55, 'layout-1024x768': 56, stats: 24, horu: 14, karuta: 11, tvcall: 10, settings: 11, home: 10, shop: 10, voice: 9, speech: 9, koro: 8, hami: 8, kao: 8, abc: 7, suna: 7, aiueo: 7, henshin: 6, tsumiki: 6, yubi: 6, back: 6, pinball: 6, mix: 6, kiru: 6, dokoka: 5 };  // 概算秒（おもいものから さきに はじめる。ほかは 4 びょう あつかい）
 const wt = n => WEIGHT[n] !== undefined ? WEIGHT[n] : 4;
 
 async function runWorker(name) {
