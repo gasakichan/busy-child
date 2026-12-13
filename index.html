@@ -1436,6 +1436,18 @@
   #tv-remote { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #1D2540; display: none; }
   #tv-self { position: absolute; top: 12px; top: calc(12px + env(safe-area-inset-top)); right: 12px; right: calc(12px + env(safe-area-inset-right)); z-index: 3; object-fit: cover; border-radius: 16px; background: #000; border: 3px solid #fff; transform: scaleX(-1); display: none; pointer-events: none; }
   #stage-tvcall.call #tv-remote, #stage-tvcall.call #tv-self { display: block; }
+  #tv-pill {
+    position: absolute; top: 12px; top: calc(12px + env(safe-area-inset-top)); left: 12px; left: calc(12px + env(safe-area-inset-left)); z-index: 6;
+    width: 80px; height: 80px; padding: 0; border-radius: 50%; border: 4px solid #5BC86B; background: rgba(255,255,255,.92); color: var(--ink);
+    display: flex; align-items: center; justify-content: center; font-family: inherit; cursor: pointer; box-shadow: 0 4px 10px rgba(91,58,41,.2);
+    -webkit-tap-highlight-color: transparent; animation: tvPillPulse 1.6s ease-in-out infinite;
+  }
+  @keyframes tvPillPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(91,200,107,.55), 0 4px 10px rgba(91,58,41,.2); } 50% { box-shadow: 0 0 0 10px rgba(91,200,107,0), 0 4px 10px rgba(91,58,41,.2); } }
+  @media (prefers-reduced-motion: reduce) { #tv-pill { animation: none; } }
+  #tv-pill[hidden] { display: none; }
+  #tv-pill .ico { font-size: 36px; line-height: 1; }
+  #tv-pill .lab { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  #tv-pill:active { transform: translateY(2px); }
   .tv-pn { position: absolute; inset: 0; z-index: 2; padding: 76px 16px 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
   .tv-pn[hidden], #tv-p-scan[hidden] { display: none; }
   .tv-msg { font-size: clamp(20px, 5.4vw, 30px); font-weight: 800; line-height: 1.4; color: var(--ink); }
@@ -2285,6 +2297,8 @@
   <div id="bigword" aria-live="polite" hidden></div>
 
   <button class="tool homebtn" id="homebtn" type="button" aria-label="ホームへ" hidden>🏠</button>
+  <audio id="tv-audio" autoplay playsinline></audio>
+  <button id="tv-pill" type="button" aria-label="つうわちゅう（でんわに もどる）" hidden><span class="ico">📹</span><span class="lab">つうわちゅう</span></button>
   <div class="tools">
     <button class="tool" id="clear" type="button" aria-label="けす" hidden>🧽</button>
     <button class="tool lp" id="setbtn" type="button" aria-label="せってい（おとなよう・ながおし）" title="ながおしで ひらく">⚙️</button>
@@ -12705,7 +12719,7 @@
   };
 
   /* ====== テレビでんわ（WebRTC で 2 だいを つなぐ。サーバーなし。QR で あいさつ → データチャネルが さき → 映像・音は つながってから） ====== */
-  var tvStage = $('#stage-tvcall'), tvRemote = $('#tv-remote'), tvSelf = $('#tv-self'), tvScanEl = $('#tv-scan'), tvQr = $('#tv-qr');
+  var tvStage = $('#stage-tvcall'), tvRemote = $('#tv-remote'), tvAudio = $('#tv-audio'), tvPill = $('#tv-pill'), tvSelf = $('#tv-self'), tvScanEl = $('#tv-scan'), tvQr = $('#tv-qr');
   var tvQrMsg = $('#tv-qrmsg'), tvNext = $('#tv-next'), tvHang = $('#tv-hang'), tvPlayBtn = $('#tv-play'), tvPops = $('#tv-pops'), tvEndMsg = $('#tv-endmsg'), tvScanMsg = $('#tv-scanmsg');
   var TV_PN = { start: 'tv-p-start', offer: 'tv-p-qr', answer: 'tv-p-qr', scan: 'tv-p-scan', wait: 'tv-p-wait', join: 'tv-p-join', end: 'tv-p-end' };
   var TV_PNS = ['tv-p-start', 'tv-p-qr', 'tv-p-scan', 'tv-p-wait', 'tv-p-join', 'tv-p-end'];
@@ -12713,7 +12727,7 @@
   var tv = {
     on: false, phase: 'start', role: '', pc: null, dc: null, local: null, remote: null, vsender: null, asender: null, vtrack: null,
     scanStream: null, scanGen: 0, scanTm: 0, scanCv: null, scanCx: null, code: '', pops: 0, gen: 0,
-    ready: false, loading: false, waiters: [], pending: '', waitTm: 0, discTm: 0, opened: false, gotOffer: false, gotAnswer: false, endText: '', camOff: false
+    ready: false, loading: false, waiters: [], pending: '', bg: false, waitTm: 0, discTm: 0, opened: false, gotOffer: false, gotAnswer: false, endText: '', camOff: false
   };
   /* #tv= で ひらかれた とき: ハッシュを けして、あとで「でる」の がめんを だす */
   (function () {
@@ -12903,12 +12917,19 @@
     tv.pc = null; tv.dc = null; tv.vsender = tv.asender = null; tv.vtrack = null; tv.opened = false;
     [tv.local, tv.scanStream, tv.remote].forEach(function (s) { if (s) s.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} }); });
     tv.local = tv.scanStream = tv.remote = null; tv.camOff = false;
-    tvSelf.srcObject = null; tvRemote.srcObject = null; tvScanEl.srcObject = null;
+    tvSelf.srcObject = null; tvRemote.srcObject = null; tvAudio.srcObject = null; tvScanEl.srcObject = null;
     function close() { try { if (dc) dc.close(); } catch (e) {} try { if (pc) pc.close(); } catch (e) {} }
     if (delay) setTimeout(close, delay); else close();
   }
+  function tvPillUpdate() { tvPill.hidden = !(tv.bg && !cur); }
   function tvEnd(msg, soft) {
     if (tv.phase === 'end') return;
+    if (tv.bg) {   /* うらで おわった: なにも ださず ぜんぶ かたづける（つぎに はいると start） */
+      tv.bg = false; tv.gen++; tvTeardown(0);
+      tv.role = ''; tv.code = ''; tv.gotOffer = tv.gotAnswer = false; tv.pending = '';
+      tvShow('start'); tvPillUpdate();
+      return;
+    }
     tv.endText = msg || 'でんわ おしまい';
     tvShow('end');
     tvTeardown(soft ? 300 : 0);
@@ -12977,19 +12998,22 @@
         }).catch(function () {});
       } else if (m.d.type === 'answer') pc.setRemoteDescription(m.d).catch(function () {});
     } else if (m.k === 'pop') {
-      if (tv.phase === 'call') tvPop(+m.x || 0, +m.y || 0, (m.e | 0) % TV_EMO.length);
+      if (tv.phase === 'call' && tv.on) tvPop(+m.x || 0, +m.y || 0, (m.e | 0) % TV_EMO.length);
     } else if (m.k === 'bye') tvEnd('でんわ おしまい');
   }
   function tvOnTrack(e) {
     var s = e.streams && e.streams[0];
     if (!s) { if (!tv.remote) tv.remote = new MediaStream(); tv.remote.addTrack(e.track); s = tv.remote; }
+    tvRemote.muted = true;   /* えは #tv-remote、おとは がめんの そとの #tv-audio（ホームに もどっても きこえる） */
     if (tvRemote.srcObject !== s) tvRemote.srcObject = s;
+    if (tvAudio.srcObject !== s) tvAudio.srcObject = s;
     tvRemotePlay();
   }
   function tvRemotePlay() {
+    try { var pv = tvRemote.play(); if (pv && pv.catch) pv.catch(function () {}); } catch (e) {}
     try {
-      var p = tvRemote.play();
-      if (p && p.then) p.then(function () { tvPlayBtn.hidden = true; }, function () { if (tv.phase === 'call') tvPlayBtn.hidden = false; });
+      var p = tvAudio.play();
+      if (p && p.then) p.then(function () { tvPlayBtn.hidden = true; }, function () { if (tv.phase === 'call' && tv.on) tvPlayBtn.hidden = false; });
     } catch (e) {}
   }
   function tvPop(x, y, k) {
@@ -13093,9 +13117,19 @@
   $('#tv-again').addEventListener('click', function () { audio(); tvToStart(); });
   tvPlayBtn.addEventListener('click', function () { tvPlayBtn.hidden = true; tvRemotePlay(); try { tvSelf.play(); } catch (e) {} });
   holdButton(tvHang, 1000, function () { tvSend({ k: 'bye' }); tvEnd('でんわ おしまい', true); });
+  tvPill.addEventListener('click', function () { audio(); go('tvcall'); });
   games.tvcall = {
     el: tvStage,
     enter: function () {
+      if (tv.bg && tv.phase === 'call' && tv.pc) {   /* うらで つづいていた でんわに もどる */
+        tv.bg = false; tv.on = true; tvPillUpdate();
+        tvShow('call');
+        tvStage.addEventListener('pointerdown', tvTap);
+        if (tv.local && tvSelf.srcObject !== tv.local) tvSelf.srcObject = tv.local;
+        if (tv.remote || tvAudio.srcObject) { if (tvRemote.srcObject !== tvAudio.srcObject) tvRemote.srcObject = tvAudio.srcObject; }
+        tvPlaySelf(); tvRemotePlay();
+        return;
+      }
       tv.on = true; tv.gen++; tv.pops = 0; tv.code = ''; tv.role = ''; tv.gotOffer = tv.gotAnswer = false; tv.opened = false;
       tvPops.innerHTML = '';
       tvShow(tv.pending ? 'join' : 'start');
@@ -13103,6 +13137,12 @@
       tvLoad(function (ok) { if (!ok && tv.on && tv.phase === 'start') { tv.endText = 'よみこめなかったよ'; tvShow('end'); } });
     },
     leave: function () {
+      if (tv.phase === 'call' && tv.pc) {   /* つうわちゅう: きらずに うらで つづける（カメラ・マイク・あいての おとは そのまま） */
+        tv.on = false; tv.bg = true;
+        tvStage.removeEventListener('pointerdown', tvTap);
+        tvPops.innerHTML = '';
+        return;
+      }
       tv.on = false; tv.gen++;
       tvStage.removeEventListener('pointerdown', tvTap);
       tvTeardown(0);
@@ -13112,7 +13152,7 @@
     },
     resize: function () { if (tv.on) tvLayout(); },
     _t: function () {
-      return { phase: tv.phase, role: tv.role, code: tv.code, dc: tv.dc ? tv.dc.readyState : '', conn: tv.pc ? tv.pc.connectionState : '', remoteW: tvRemote.videoWidth || 0, remoteTracks: tvRemote.srcObject ? tvRemote.srcObject.getTracks().length : 0, pops: tv.pops, scanning: !!tv.scanStream, ready: tv.ready, qrN: tv.qrN || 0 };
+      return { phase: tv.phase, role: tv.role, code: tv.code, dc: tv.dc ? tv.dc.readyState : '', conn: tv.pc ? tv.pc.connectionState : '', remoteW: tvRemote.videoWidth || 0, remoteTracks: tvRemote.srcObject ? tvRemote.srcObject.getTracks().length : 0, pops: tv.pops, scanning: !!tv.scanStream, bg: !!tv.bg, ready: tv.ready, qrN: tv.qrN || 0 };
     },
     _scan: function (text) { return tvGot(text); },
     _qrcheck: function () {
@@ -13698,6 +13738,7 @@
     statEnter(name);
     if (name) { games[name].el.hidden = false; games[name].enter(); bkArm(); }
     else { homeShow(); if (swNew) setTimeout(swReloadMaybe, 0); }
+    tvPillUpdate();
   }
   homeBtn.addEventListener('click', function () { audio(); go(null); tone(520, 0.12, 'triangle', 0.1); });
 

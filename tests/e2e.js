@@ -1332,6 +1332,17 @@ const TV = (name, vps, fn) => vps.forEach((vp, i) => T(name + '-' + vp.width + '
     ok((await tA()).dc === 'open' && (await tB()).dc === 'open' && (await tA()).conn === 'connected', 'tvcall: data channel open, connected');
     ok(await A.locator('#tv-hang').isVisible() && await A.locator('#tv-self').isVisible() && await B.locator('#tv-remote').isVisible(), 'tvcall: remote full screen, self view, 📴');
     await A.screenshot({ path: SP + '/tvcall-call.png' });
+    // ホームに もどっても きれない: うらで つづき、🏠 の ひだりの ピルから もどる
+    await A.click('#homebtn');
+    ok(await A.locator('#home').isVisible() && (await tA()).bg === true && await A.locator('#tv-pill').isVisible(), 'tvcall: home keeps the call alive, pill shown ' + JSON.stringify(await tA()));
+    const pb = await A.locator('#tv-pill').boundingBox();
+    ok(pb.height >= 80 && pb.width >= 80, 'tvcall: pill is a big tap target ' + JSON.stringify(pb));
+    await A.screenshot({ path: SP + '/tvcall-pill.png' });
+    await sleep(1500);
+    ok((await tB()).phase === 'call' && (await tB()).remoteW > 0 && (await tB()).conn === 'connected' && (await tA()).conn === 'connected', 'tvcall: B is still in the call while A is home');
+    ok(await A.evaluate(() => { const a = document.querySelector('#tv-audio'); return !!a.srcObject && !a.paused; }), 'tvcall: A keeps playing the remote audio from #tv-audio');
+    await A.click('#tv-pill');
+    ok(await until(async () => { const t = await tA(); return t.phase === 'call' && !t.bg && t.remoteW > 0; }, 5000) && !(await A.locator('#tv-pill').isVisible()) && await A.locator('#tv-hang').isVisible(), 'tvcall: the pill returns to the call ' + JSON.stringify(await tA()));
     const b0 = (await tB()).pops;
     await A.mouse.click(150, 300);
     ok(await until(async () => (await tB()).pops > b0 && (await tA()).pops >= 1, 4000) && await B.locator('#tv-pops span').count() >= 1, 'tvcall: a tap pops on both screens');
