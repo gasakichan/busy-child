@@ -1247,6 +1247,7 @@
     background: #F1D7A2 repeating-linear-gradient(0deg, rgba(150,100,40,.09) 0 3px, transparent 3px 72px);
     display: flex; flex-direction: column; padding-top: var(--top); font-family: var(--font-abc); font-weight: 700;
   }
+  #stage-abc.short { padding-top: 12px; padding-top: calc(12px + env(safe-area-inset-top)); }
   .abc-nav { flex: 0 0 auto; height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px; }
   .abc-range { min-width: 64px; text-align: center; font-size: 22px; color: #7A5527; }
   .abc-board {
@@ -1457,7 +1458,7 @@
   #tv-pill:active { transform: translateY(2px); }
   .tv-pn { position: absolute; inset: 0; z-index: 2; padding: 76px 16px 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
   .tv-pn[hidden], #tv-p-scan[hidden] { display: none; }
-  .tv-msg { font-size: clamp(20px, 5.4vw, 30px); font-weight: 800; line-height: 1.4; color: var(--ink); }
+  .tv-msg { font-size: clamp(20px, 5.4vw, 30px); font-weight: 800; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; color: var(--ink); }
   .tv-msg small { display: block; font-size: .7em; font-weight: 700; }
   .tv-row { display: flex; flex-direction: column; gap: 12px; align-items: stretch; width: min(100%, 340px); }
   .tv-btn {
@@ -1777,7 +1778,7 @@
   .hs-b .lab { font-size: 13px; line-height: 1.1; white-space: nowrap; font-weight: 700; }
   .hs-b.on { box-shadow: 0 0 0 4px #fff, 0 0 0 8px #FFC83D; transform: translateY(-2px); }
   .hs-b:active { transform: translateY(2px); }
-  .hs-msg { position: absolute; left: 16px; right: 16px; top: 42%; transform: translateY(-50%); z-index: 4; text-align: center; font-size: clamp(24px, 7vw, 40px); font-weight: 800; line-height: 1.3; color: var(--ink); background: rgba(255,255,255,.85); border-radius: 32px; padding: 22px 16px; }
+  .hs-msg { position: absolute; left: 16px; right: 16px; top: 42%; transform: translateY(-50%); z-index: 4; text-align: center; font-size: clamp(24px, 7vw, 40px); font-weight: 800; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; color: var(--ink); background: rgba(255,255,255,.85); border-radius: 32px; padding: 22px 16px; }
   .hs-prep { position: absolute; top: 18px; top: calc(18px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 3; padding: 6px 16px; border-radius: 20px; background: rgba(255,255,255,.7); color: var(--ink); font-size: 16px; font-weight: 700; white-space: nowrap; pointer-events: none; }
   @media (prefers-reduced-motion: reduce) { .hs-sheet, .hs-sheet.open { transition: none; } }
   @media (min-aspect-ratio: 4/3) and (max-height: 520px) {
@@ -4669,9 +4670,12 @@
   function abcLayout() {
     var sw = abcStage.clientWidth, sh = abcStage.clientHeight;
     if (!sw || !sh) return;
-    var gap = abcAll ? 4 : 10, ah = sh - 76 - 48 - 16;
+    // よこながで ひくい がめん: うえの よはくを つめる（🏠 は ひだりうえ。ばんは まんなかで 🏠 に かからない はばに）
+    var short = abcLand.matches && sh < 420;
+    abcStage.classList.toggle('short', short);
+    var gap = abcAll ? 4 : 10, ah = sh - (short ? 12 : 76) - 48 - 16;
     var rows = abcRows(abcLetters().length), mc = Math.max.apply(null, rows), nr = rows.length;
-    var bw = sw - 28 - 28, bh = ah * (abcAll ? 0.55 : 0.48) - 28;
+    var bw = sw - (short ? 168 : 56), bh = ah * (abcAll ? 0.55 : 0.48) - 28;
     var cs = Math.floor(Math.min((bw - (mc - 1) * gap) / mc, (bh - (nr - 1) * gap) / nr));
     cs = Math.max(30, Math.min(abcAll ? 150 : 190, cs));
     var boardH = nr * cs + (nr - 1) * gap + 28;
