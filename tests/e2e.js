@@ -1573,6 +1573,12 @@ TV('layout', LAYOUT_VPS, async (br, vp) => {
   });
   const h = await look();
   ok(h.st === 'home' && !h.hs && !h.vs && h.out.length === 0, 'layout ' + W + ': home fits ' + JSON.stringify(h));
+  // タイルの え・なまえが タイルから はみでない（ひくい よこながで きれていた）
+  const clip = await p.evaluate(() => [...document.querySelectorAll('.hm-page:not([hidden]) .tile')].filter(t => {
+    const r = t.getBoundingClientRect();
+    return [...t.querySelectorAll('.ico, .lab')].some(e => { const q = e.getBoundingClientRect(); return q.top < r.top - 1 || q.bottom > r.bottom + 1 || q.left < r.left - 1 || q.right > r.right + 1 || e.scrollWidth > e.clientWidth + 1; });
+  }).map(t => t.getAttribute('aria-label')));
+  ok(clip.length === 0, 'layout ' + W + ': home tiles show the whole icon and name ' + JSON.stringify(clip));
   await p.screenshot({ path: SP + '/layout-' + W + '-home.png' });
   for (let i = 0; i < IDS.length; i++) {
     const id = IDS[i];
