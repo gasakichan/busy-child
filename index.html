@@ -102,6 +102,13 @@
     .tile .lab { font-size: min(clamp(14px, 4.4vw, 20px), 15.5cqw); padding: 0; }
     .tile .lab .pbr { display: inline; }
   }
+  /* よこながで ひくい がめん（568x320 など）: タイルが ひくいので えと なまえを よこに ならべる */
+  @media (max-width: 699px) and (orientation: landscape) {
+    .hm-area:has(> .hm-page) { right: 78px; right: calc(78px + env(safe-area-inset-right)); }
+    .hm-page .tile { flex-direction: row; gap: 6px; padding: 0 6px; }
+    .hm-page .tile .ico { font-size: min(58cqh, 26cqw); flex: none; }
+    .hm-page .tile .lab { font-size: min(18px, 10.5cqw, 27cqh); line-height: 1.1; text-align: left; }
+  }
   .hm-bar { position: absolute; left: 10px; right: 10px; bottom: 10px; height: 64px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; z-index: 2; }
   .hm-nav {
     width: 64px; height: 64px; border-radius: 50%; border: 0; padding: 0;
