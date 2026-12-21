@@ -12847,6 +12847,7 @@
     tsLoadOne('assets/call/jsqr.js', function () { return !!window.jsQR; }, fin);
   }
   /* ---- コード（QR の なかみ）と SDP ---- */
+  /* tvcode:begin（純粋関数。tests/tvcode.js が この はんいを ぬきだして ためす） */
   function tvB64(fp) {   /* "AA:BB:…"（32 バイト）→ base64url 43 もじ */
     var s = '';
     fp.split(':').forEach(function (h) { s += String.fromCharCode(parseInt(h, 16)); });
@@ -12897,6 +12898,7 @@
     L.push('a=end-of-candidates');
     return L.join('\r\n') + '\r\n';
   }
+  /* tvcode:end */
   function tvUrl(code) { return location.href.split('#')[0].split('?')[0] + '#tv=' + code; }
   function tvGather(pc) {
     return new Promise(function (res) {

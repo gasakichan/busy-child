@@ -10,6 +10,7 @@
 ## テスト
 ```
 node tests/camdet.js                                          # カメラ検出器の単体テスト
+node tests/tvcode.js                                          # テレビでんわの QR コード（SDP）の単体テスト
 PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node tests/e2e.js   # E2E 全体（約 100 秒。最後に ALL OK）
 node tests/e2e.js drive            # 部分実行（名前の部分一致。複数可: clock koro）
 node tests/e2e.js --list           # ブロック名の一覧（名前を足すと絞り込める）
