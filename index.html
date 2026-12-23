@@ -55,12 +55,15 @@
     font-family: var(--font-display);
     font-weight: 800;
     -webkit-user-select: none;
+    -webkit-touch-callout: none;   /* iOS: ながおしで「画像を保存」などの メニューを ださない */
     user-select: none;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior: none;
     overflow: hidden;
   }
   button { font: inherit; color: inherit; touch-action: manipulation; cursor: pointer; }
+  img { -webkit-user-drag: none; }
+  input, textarea { -webkit-touch-callout: default; }
   :focus-visible { outline: 4px solid var(--grape); outline-offset: 3px; }
 
   .stages { position: relative; flex: 1; min-height: 0; overflow: hidden; }
@@ -2504,6 +2507,31 @@
   }
   ['pointerdown', 'pointerup', 'touchend', 'click'].forEach(function (ev) {
     document.addEventListener(ev, function () { audio(); }, { passive: true });
+  });
+  /* うらに いったら こえを とめ、おとの エンジンを やすませる（もどったら つぎの タップで また うごく）。
+     iOS は でんわや ほかの アプリの あとに 'interrupted' に なるので、もどった ときにも resume を ためす */
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+      if (ac && ac.state === 'running') { try { ac.suspend(); } catch (e) {} }
+    } else {
+      if (ac && ac.state !== 'running' && ac.state !== 'closed') { try { ac.resume(); } catch (e) {} }
+      /* iOS: うらから もどると カメラや でんわの <video> が とまった ままに なる ことが ある。うごかしなおす */
+      Array.prototype.forEach.call(document.querySelectorAll('video'), function (v) {
+        if (v.srcObject && v.paused) { try { var p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+      });
+    }
+  });
+  /* iOS Safari は maximum-scale を むしして ピンチで ズームする。2 ほんゆびの ジェスチャーを とめる
+     （pointer の できごとは そのまま とどくので マルチタッチの あそびは かわらない） */
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false });
+  });
+  /* Android: ながおしの メニュー（画像の ほぞん など）を ださない。入力らんは べつ */
+  document.addEventListener('contextmenu', function (e) {
+    var t = e.target;
+    if (t && t.closest && t.closest('input, textarea')) return;
+    e.preventDefault();
   });
   function tone(f, d, type, v, to, delay) {
     var c = audio(); if (!c || quiet()) return;
@@ -12832,6 +12860,7 @@
     tsLoadOne('assets/call/jsqr.js', function () { return !!window.jsQR; }, fin);
   }
   /* ---- コード（QR の なかみ）と SDP ---- */
+  /* tvcode:begin（純粋関数。tests/tvcode.js が この はんいを ぬきだして ためす） */
   function tvB64(fp) {   /* "AA:BB:…"（32 バイト）→ base64url 43 もじ */
     var s = '';
     fp.split(':').forEach(function (h) { s += String.fromCharCode(parseInt(h, 16)); });
@@ -12882,6 +12911,7 @@
     L.push('a=end-of-candidates');
     return L.join('\r\n') + '\r\n';
   }
+  /* tvcode:end */
   function tvUrl(code) { return location.href.split('#')[0].split('?')[0] + '#tv=' + code; }
   function tvGather(pc) {
     return new Promise(function (res) {
