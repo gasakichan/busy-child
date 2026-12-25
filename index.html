@@ -1504,15 +1504,31 @@
   #tv-hen:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.25); }
   #tv-hen .ico { font-size: 34px; line-height: 1; }
   #tv-hen .lab { font-size: 13px; line-height: 1; font-weight: 800; }
+  #tv-mic {
+    position: absolute; left: 16px; left: calc(16px + env(safe-area-inset-left)); bottom: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 5;
+    width: 92px; height: 92px; padding: 0; border-radius: 50%; border: 4px solid rgba(255,255,255,.95); background: #4FB3E8; color: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-shadow: 0 4px 0 rgba(0,0,0,.25);
+    font-family: inherit; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  #tv-mic[hidden] { display: none; }
+  #tv-mic.off { background: #6E6468; border-color: #FF8A8A; }
+  #tv-mic .ico { font-size: 34px; line-height: 1; }
+  #tv-mic .lab { font-size: 12px; line-height: 1; font-weight: 800; white-space: nowrap; }
+  #tv-rmic {
+    position: absolute; left: 24px; left: calc(24px + env(safe-area-inset-left)); top: 104px; top: calc(104px + env(safe-area-inset-top)); z-index: 3;
+    width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.9); border: 3px solid #FF8A8A;
+    display: flex; align-items: center; justify-content: center; font-size: 30px; line-height: 1; pointer-events: none;
+  }
+  #tv-rmic[hidden] { display: none; }
   #tv-hang .ico { font-size: 34px; line-height: 1; }
   #tv-hang .lab { font-size: 12px; line-height: 1; font-weight: 800; }
-  #tv-hang::after {
+  #tv-hang::after, #tv-mic::after {
     content: ""; position: absolute; inset: -9px; border-radius: 50%; pointer-events: none; opacity: 0;
     background: conic-gradient(var(--grape) calc(var(--p, 0) * 1turn), transparent 0);
     -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
     mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
   }
-  #tv-hang.hold::after { opacity: 1; }
+  #tv-hang.hold::after, #tv-mic.hold::after { opacity: 1; }
   #tv-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; }
   #tv-play:active { transform: translate(-50%, -50%) translateY(3px); }
   #tv-play[hidden] { display: none; }
@@ -2244,8 +2260,10 @@
       <div class="tv-msg" id="tv-endmsg" role="status"></div>
       <button class="tv-btn big" id="tv-again" type="button">もういちど</button>
     </div>
+    <div id="tv-rmic" role="img" aria-label="あいての マイク おふ" hidden>🔇</div>
     <div id="tv-pops" aria-hidden="true"></div>
     <button class="tv-btn big g" id="tv-play" type="button" hidden>▶ タップ</button>
+    <button id="tv-mic" type="button" aria-label="マイク（ながおし）" hidden><span class="ico">🎤</span><span class="lab">マイク</span></button>
     <button id="tv-hen" type="button" aria-label="へんしん" hidden><span class="ico">✨</span><span class="lab">へんしん</span></button>
     <button id="tv-hang" type="button" aria-label="きる（ながおし）" hidden><span class="ico">📴</span><span class="lab">ながおし</span></button>
   </section>
@@ -2498,6 +2516,9 @@
   /* ---------- おと ---------- */
   var ac = null, muted = false, voiceOff = false, setOpen = false;
   function quiet() { return muted || setOpen; }   /* おとなし／せってい を ひらいている あいだは ゲームの おとを ならさない */
+  /* テレビでんわの つうわちゅうは よみあげない: iPhone では speechSynthesis が オーディオセッションを きりかえて
+     でんわの カメラ・マイクが とまる（へんしんで えらぶと まっくらに なり、こえも とどかなく なった） */
+  function tvTalking() { try { return !!tv.local || tvLive(); } catch (e) { return false; } }
   function audio() {
     if (!ac) {
       try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; }
@@ -2566,7 +2587,7 @@
   /* 画面に出す文字では「！」をはぶく（読み上げは そのまま） */
   function vis(s) { return String(s).replace(/！/g, ''); }
   function say(text, rate, onend) {
-    if (quiet() || voiceOff || !('speechSynthesis' in window)) return false;
+    if (quiet() || voiceOff || tvTalking() || !('speechSynthesis' in window)) return false;
     try {
       window.speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(text);
@@ -4652,7 +4673,7 @@
   }
   /* en: 英語の文字列 / ja: 英語の声が ない ときの カタカナ */
   function sayEn(en, ja, pitch, rate) {
-    if (quiet() || voiceOff || !('speechSynthesis' in window)) return;
+    if (quiet() || voiceOff || tvTalking() || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
       var fall = noEnglish(), u = new SpeechSynthesisUtterance(fall ? ja : en);
@@ -5070,7 +5091,7 @@
   function ckStopAnim() { if (ckRaf) { cancelAnimationFrame(ckRaf); ckRaf = 0; } }
   function ckStopChime() { ckChimeIds.forEach(cancel); ckChimeIds = []; }
   function ckSayNight(hr) {
-    if (quiet() || voiceOff || !('speechSynthesis' in window)) return;
+    if (quiet() || voiceOff || tvTalking() || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
       var u1 = new SpeechSynthesisUtterance(hr + '！'), u2 = new SpeechSynthesisUtterance('みんな ねんね してるよ');
@@ -12825,13 +12846,14 @@
   /* ====== テレビでんわ（WebRTC で 2 だいを つなぐ。サーバーなし。QR で あいさつ → データチャネルが さき → 映像・音は つながってから） ====== */
   var tvStage = $('#stage-tvcall'), tvRemote = $('#tv-remote'), tvAudio = $('#tv-audio'), tvPill = $('#tv-pill'), tvSelf = $('#tv-self'), tvScanEl = $('#tv-scan'), tvQr = $('#tv-qr');
   var tvQrMsg = $('#tv-qrmsg'), tvNext = $('#tv-next'), tvHang = $('#tv-hang'), tvPlayBtn = $('#tv-play'), tvHen = $('#tv-hen'), tvPops = $('#tv-pops'), tvEndMsg = $('#tv-endmsg'), tvScanMsg = $('#tv-scanmsg');
+  var tvMic = $('#tv-mic'), tvRmic = $('#tv-rmic');
   var TV_PN = { start: 'tv-p-start', offer: 'tv-p-qr', answer: 'tv-p-qr', scan: 'tv-p-scan', wait: 'tv-p-wait', join: 'tv-p-join', end: 'tv-p-end' };
   var TV_PNS = ['tv-p-start', 'tv-p-qr', 'tv-p-scan', 'tv-p-wait', 'tv-p-join', 'tv-p-end'];
   var TV_EMO = ['❤️', '⭐', '🌸', '🎈', '🐶'];
   var tv = {
     on: false, phase: 'start', role: '', pc: null, dc: null, local: null, remote: null, vsender: null, asender: null, vtrack: null,
     cam: null, scanStream: null, scanGen: 0, scanTm: 0, scanCv: null, scanCx: null, code: '', pops: 0, gen: 0,
-    ready: false, loading: false, waiters: [], pending: '', bg: false, waitTm: 0, discTm: 0, opened: false, gotOffer: false, gotAnswer: false, endText: '', camOff: false
+    ready: false, loading: false, waiters: [], pending: '', bg: false, waitTm: 0, discTm: 0, opened: false, gotOffer: false, gotAnswer: false, endText: '', camOff: false, mic: true, rmic: true
   };
   /* #tv= で ひらかれた とき: ハッシュを けして、あとで「でる」の がめんを だす */
   (function () {
@@ -12946,7 +12968,8 @@
     tv.phase = ph;
     TV_PNS.forEach(function (id) { $('#' + id).hidden = TV_PN[ph] !== id; });
     tvStage.classList.toggle('call', ph === 'call');
-    tvHang.hidden = ph !== 'call'; tvHen.hidden = ph !== 'call';
+    tvHang.hidden = ph !== 'call'; tvHen.hidden = ph !== 'call'; tvMic.hidden = ph !== 'call';
+    tvMicUi();
     if (ph !== 'call') tvPlayBtn.hidden = true;
     if (ph === 'offer') { tvQrMsg.textContent = 'もう 1 だいの 📷 うける で よんでね'; tvNext.hidden = false; }
     else if (ph === 'answer') { tvQrMsg.textContent = 'この QRを かけた ほうの スマホで よんでね'; tvNext.hidden = true; }
@@ -13018,6 +13041,21 @@
       tvScanLoop(gen);
     }, 150);
   }
+  /* ---- マイクの おん・おふ（トラックは とめず enabled だけ。さいねごしえーしょん なし） ---- */
+  function tvMicUi() {
+    tvMic.classList.toggle('off', !tv.mic);
+    tvMic.querySelector('.ico').textContent = tv.mic ? '🎤' : '🔇';
+    tvMic.querySelector('.lab').textContent = tv.mic ? 'マイク' : 'マイク おふ';
+    tvMic.setAttribute('aria-label', (tv.mic ? 'マイク' : 'マイク おふ') + '（ながおし）');
+    tvRmic.hidden = tv.rmic || tv.phase !== 'call';
+  }
+  function tvSetMic(on) {
+    tv.mic = on;
+    var ts = tv.local ? tv.local.getAudioTracks() : [];
+    if (tv.asender && tv.asender.track) ts = ts.concat(tv.asender.track);
+    ts.forEach(function (t) { t.enabled = on; });
+    tvMicUi();
+  }
   /* ---- つなぐ ---- */
   function tvSend(o) { try { if (tv.dc && tv.dc.readyState === 'open') tv.dc.send(JSON.stringify(o)); } catch (e) {} }
   function tvTeardown(delay) {
@@ -13026,7 +13064,7 @@
     tv.pc = null; tv.dc = null; tv.vsender = tv.asender = null; tv.vtrack = null; tv.opened = false;
     if (tv.cam) { try { tv.cam.stop(); } catch (e) {} tv.cam = null; }
     [tv.local, tv.scanStream, tv.remote].forEach(function (s) { if (s) s.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} }); });
-    tv.local = tv.scanStream = tv.remote = null; tv.camOff = false;
+    tv.local = tv.scanStream = tv.remote = null; tv.camOff = false; tv.mic = tv.rmic = true; tvMicUi();
     tvSelf.srcObject = null; tvRemote.srcObject = null; tvAudio.srcObject = null; tvScanEl.srcObject = null;
     hsCallEnded();
     function close() { try { if (dc) dc.close(); } catch (e) {} try { if (pc) pc.close(); } catch (e) {} }
@@ -13110,6 +13148,8 @@
       } else if (m.d.type === 'answer') pc.setRemoteDescription(m.d).catch(function () {});
     } else if (m.k === 'pop') {
       if (tv.phase === 'call' && tv.on) tvPop(+m.x || 0, +m.y || 0, (m.e | 0) % TV_EMO.length);
+    } else if (m.k === 'mic') {
+      tv.rmic = m.on !== false; tvMicUi();
     } else if (m.k === 'bye') tvEnd('でんわ おしまい');
   }
   function tvOnTrack(e) {
@@ -13228,6 +13268,7 @@
   $('#tv-again').addEventListener('click', function () { audio(); tvToStart(); });
   tvPlayBtn.addEventListener('click', function () { tvPlayBtn.hidden = true; tvRemotePlay(); try { tvSelf.play(); } catch (e) {} });
   holdButton(tvHang, 1000, function () { tvSend({ k: 'bye' }); tvEnd('でんわ おしまい', true); });
+  holdButton(tvMic, 600, function () { if (tv.phase !== 'call') return; tvSetMic(!tv.mic); tvSend({ k: 'mic', on: tv.mic }); });
   tvPill.addEventListener('click', function () { audio(); go('tvcall'); });
   tvHen.addEventListener('click', function () { audio(); go('henshin'); });
   games.tvcall = {
@@ -13264,7 +13305,7 @@
     },
     resize: function () { if (tv.on) tvLayout(); },
     _t: function () {
-      return { phase: tv.phase, role: tv.role, code: tv.code, dc: tv.dc ? tv.dc.readyState : '', conn: tv.pc ? tv.pc.connectionState : '', remoteW: tvRemote.videoWidth || 0, remoteTracks: tvRemote.srcObject ? tvRemote.srcObject.getTracks().length : 0, pops: tv.pops, scanning: !!tv.scanStream, bg: !!tv.bg, src: (function () { var t = tv.vsender && tv.vsender.track; return !t ? 'none' : t === tv.cam ? 'camera' : 'henshin'; })(), ready: tv.ready, qrN: tv.qrN || 0 };
+      return { phase: tv.phase, role: tv.role, code: tv.code, dc: tv.dc ? tv.dc.readyState : '', conn: tv.pc ? tv.pc.connectionState : '', remoteW: tvRemote.videoWidth || 0, remoteTracks: tvRemote.srcObject ? tvRemote.srcObject.getTracks().length : 0, pops: tv.pops, scanning: !!tv.scanStream, bg: !!tv.bg, src: (function () { var t = tv.vsender && tv.vsender.track; return !t ? 'none' : t === tv.cam ? 'camera' : 'henshin'; })(), ready: tv.ready, qrN: tv.qrN || 0, mic: tv.mic, rmic: tv.rmic, micEnabled: tv.asender && tv.asender.track ? tv.asender.track.enabled : null };
     },
     _scan: function (text) { return tvGot(text); },
     _qrcheck: function () {
