@@ -2513,7 +2513,7 @@
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
       if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
-      if (ac && ac.state === 'running') { try { ac.suspend(); } catch (e) {} }
+      if (ac && ac.state === 'running' && !(tv && tv.au)) { try { ac.suspend(); } catch (e) {} }   /* つうわの マイクは ac を とおる: つうわ中は とめない */
     } else {
       if (ac && ac.state !== 'running' && ac.state !== 'closed') { try { ac.resume(); } catch (e) {} }
       /* iOS: うらから もどると カメラや でんわの <video> が とまった ままに なる ことが ある。うごかしなおす */
@@ -12831,7 +12831,7 @@
   var tv = {
     on: false, phase: 'start', role: '', pc: null, dc: null, local: null, remote: null, vsender: null, asender: null, vtrack: null,
     cam: null, scanStream: null, scanGen: 0, scanTm: 0, scanCv: null, scanCx: null, code: '', pops: 0, gen: 0,
-    ready: false, loading: false, waiters: [], pending: '', bg: false, waitTm: 0, discTm: 0, opened: false, gotOffer: false, gotAnswer: false, endText: '', camOff: false
+    ready: false, loading: false, waiters: [], pending: '', au: null, bg: false, waitTm: 0, discTm: 0, opened: false, gotOffer: false, gotAnswer: false, endText: '', camOff: false
   };
   /* #tv= で ひらかれた とき: ハッシュを けして、あとで「でる」の がめんを だす */
   (function () {
@@ -12960,9 +12960,69 @@
   function tvGum(cb) {
     var md = navigator.mediaDevices;
     if (!md || !md.getUserMedia) { cb(null); return; }
-    md.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } }).then(cb, function () {
+    md.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } }).then(cb, function () {
       md.getUserMedia({ audio: true }).then(cb, function () { cb(null); });
     });
+  }
+  /* ---- ハウリングよけ（ダッキング）: あいての こえが おおきい あいだは こちらから おくる マイクを しぼる。
+     おなじ へやの 2 だいは AEC では けせないが、わは かならず りょうほうの スピーカーを とおる。
+     マイク → Gain → MediaStreamDestination を おくる。できなければ なまの マイクの まま。
+     うらの つうわでも うごく よう rAF では なく setInterval。AudioContext が とまったら（iOS の 'interrupted' など）むおんに なるので なまの マイクに もどす */
+  var TV_DUCK = { on: 0.02, low: 0.1, hold: 300, howl: 0.2, howlMs: 800, mute: 1500, attack: 0.02, release: 0.15 };
+  function tvAudioOut(raw) {   /* → あいてに おくる トラック */
+    tvAudioStop();
+    try {
+      var c = audio();
+      if (!c || !c.createMediaStreamSource || !c.createMediaStreamDestination) return raw;
+      var src = c.createMediaStreamSource(new MediaStream([raw])), g = c.createGain(), d = c.createMediaStreamDestination();
+      src.connect(g); g.connect(d);
+      var out = d.stream.getAudioTracks()[0];
+      if (!out) return raw;
+      tv.au = { c: c, raw: raw, out: out, sent: out, src: src, g: g, d: d, rsrc: null, an: null, buf: null, lvl: 0, target: 1, loudTo: 0, hotAt: 0, muteTo: 0, tm: setInterval(tvDuckTick, 40) };
+      return out;
+    } catch (e) { return raw; }
+  }
+  function tvDuckTick() {
+    var a = tv.au; if (!a) return;
+    var run = a.c.state === 'running', want = run ? a.out : a.raw, now = performance.now(), lvl = 0;
+    if (tv.asender && a.sent !== want) {
+      a.sent = want;
+      try { tv.asender.replaceTrack(want).catch(function () { a.sent = null; }); } catch (e) { a.sent = null; }
+    }
+    try {
+      if (!a.an && tvAudio.srcObject && tvAudio.srcObject.getAudioTracks().length) {   /* あいての おと: はかるだけ（ならすのは #tv-audio） */
+        var rs = a.c.createMediaStreamSource(tvAudio.srcObject), an = a.c.createAnalyser();
+        an.fftSize = 512; rs.connect(an);
+        a.rsrc = rs; a.an = an; a.buf = new Float32Array(an.fftSize);
+      }
+      if (a.an && run) {
+        a.an.getFloatTimeDomainData(a.buf);
+        for (var i = 0, sum = 0; i < a.buf.length; i++) sum += a.buf[i] * a.buf[i];
+        lvl = Math.sqrt(sum / a.buf.length);
+      }
+      if (tv.pc && tv.pc.getReceivers) {   /* iPhone は Web Audio で あいての おとが はかれない ことが ある: RTP の audioLevel も みる（おおきい ほう） */
+        tv.pc.getReceivers().forEach(function (r) {
+          if (!r.track || r.track.kind !== 'audio' || !r.getSynchronizationSources) return;
+          r.getSynchronizationSources().forEach(function (x) { var age = Math.min(Math.abs(now - x.timestamp), Math.abs(Date.now() - x.timestamp)); if (age < 300 && x.audioLevel > lvl) lvl = x.audioLevel; });
+        });
+      }
+      a.lvl = lvl;
+      if (lvl > TV_DUCK.on) a.loudTo = now + TV_DUCK.hold;
+      if (lvl <= TV_DUCK.howl) a.hotAt = 0;
+      else if (!a.hotAt) a.hotAt = now;
+      else if (now - a.hotAt >= TV_DUCK.howlMs) { a.muteTo = now + TV_DUCK.mute; a.hotAt = 0; }   /* ずっと おおきい = ハウリング: いったん きる */
+      var t = now < a.muteTo ? 0 : now < a.loudTo ? TV_DUCK.low : 1;
+      if (t !== a.target) {
+        a.g.gain.setTargetAtTime(t, a.c.currentTime, t < a.target ? TV_DUCK.attack : TV_DUCK.release);
+        a.target = t;
+      }
+    } catch (e) {}
+  }
+  function tvAudioStop() {
+    var a = tv.au; if (!a) return;
+    tv.au = null; clearInterval(a.tm);
+    [a.src, a.g, a.rsrc, a.an].forEach(function (n) { if (n) try { n.disconnect(); } catch (e) {} });
+    [a.out, a.raw].forEach(function (t) { try { t.stop(); } catch (e) {} });
   }
   /* 映像の さしかえは かならず ここを とおす（vsender.replaceTrack ＋ じぶんの がめん）。keep: まえの トラックを とめない */
   function tvSetVideoTrack(track, keep, feed) {   /* feed: へんしんの キャンバス（カメラは のこす）。かめらの トラックは tv.cam */
@@ -13023,6 +13083,7 @@
   function tvTeardown(delay) {
     var pc = tv.pc, dc = tv.dc;
     clearTimeout(tv.waitTm); clearTimeout(tv.discTm); clearTimeout(tv.scanTm); tv.scanGen++;
+    tvAudioStop();
     tv.pc = null; tv.dc = null; tv.vsender = tv.asender = null; tv.vtrack = null; tv.opened = false;
     if (tv.cam) { try { tv.cam.stop(); } catch (e) {} tv.cam = null; }
     [tv.local, tv.scanStream, tv.remote].forEach(function (s) { if (s) s.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} }); });
@@ -13095,7 +13156,7 @@
   function tvAddTracks(pc) {
     if (!tv.local) return;
     tv.local.getTracks().forEach(function (t) {
-      var s = pc.addTrack(t, tv.local);
+      var s = pc.addTrack(t.kind === 'audio' ? tvAudioOut(t) : t, tv.local);
       if (t.kind === 'video') tv.vsender = s; else tv.asender = s;
     });
   }
@@ -13264,7 +13325,7 @@
     },
     resize: function () { if (tv.on) tvLayout(); },
     _t: function () {
-      return { phase: tv.phase, role: tv.role, code: tv.code, dc: tv.dc ? tv.dc.readyState : '', conn: tv.pc ? tv.pc.connectionState : '', remoteW: tvRemote.videoWidth || 0, remoteTracks: tvRemote.srcObject ? tvRemote.srcObject.getTracks().length : 0, pops: tv.pops, scanning: !!tv.scanStream, bg: !!tv.bg, src: (function () { var t = tv.vsender && tv.vsender.track; return !t ? 'none' : t === tv.cam ? 'camera' : 'henshin'; })(), ready: tv.ready, qrN: tv.qrN || 0 };
+      return { phase: tv.phase, role: tv.role, code: tv.code, dc: tv.dc ? tv.dc.readyState : '', conn: tv.pc ? tv.pc.connectionState : '', remoteW: tvRemote.videoWidth || 0, remoteTracks: tvRemote.srcObject ? tvRemote.srcObject.getTracks().length : 0, pops: tv.pops, scanning: !!tv.scanStream, bg: !!tv.bg, src: (function () { var t = tv.vsender && tv.vsender.track; return !t ? 'none' : t === tv.cam ? 'camera' : 'henshin'; })(), ready: tv.ready, qrN: tv.qrN || 0, duck: tv.au ? tv.au.g.gain.value : 1, lvl: tv.au ? tv.au.lvl : 0, aproc: !!(tv.au && tv.asender && tv.asender.track === tv.au.out) };
     },
     _scan: function (text) { return tvGot(text); },
     _qrcheck: function () {

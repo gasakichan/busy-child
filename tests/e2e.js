@@ -1332,6 +1332,13 @@ const TV = (name, vps, fn) => vps.forEach((vp, i) => T(name + '-' + vp.width + '
     ok((await tA()).dc === 'open' && (await tB()).dc === 'open' && (await tA()).conn === 'connected', 'tvcall: data channel open, connected');
     ok(await A.locator('#tv-hang').isVisible() && await A.locator('#tv-self').isVisible() && await B.locator('#tv-remote').isVisible(), 'tvcall: remote full screen, self view, 📴');
     await A.screenshot({ path: SP + '/tvcall-call.png' });
+    // ハウリングよけ: 加工した マイクを おくり、あいての おと（ニセ デバイスの ピッ）で こちらの マイクが しぼられる
+    ok(await until(async () => (await tA()).aproc && (await tB()).aproc, 5000), 'tvcall: both send the processed mic ' + JSON.stringify([await tA(), await tB()]));
+    let minDuck = 1, maxLvl = 0;
+    ok(await until(async () => {
+      for (const t of [await tA(), await tB()]) { minDuck = Math.min(minDuck, t.duck); maxLvl = Math.max(maxLvl, t.lvl); }
+      return minDuck < 0.5 && maxLvl > 0;
+    }, 8000), 'tvcall: remote sound ducks the mic (min gain ' + minDuck.toFixed(2) + ', max level ' + maxLvl.toFixed(3) + ')');
     // へんしん: でんわの カメラを かりて へんしんの えを あいてに おくる（ふたつめの カメラは ひらかない）
     ok(await A.locator('#tv-hen').isVisible() && (await A.locator('#tv-hen').boundingBox()).width >= 80 && (await tA()).src === 'camera', 'tvcall: ✨ へんしん button, call sends the camera');
     await A.click('#tv-hen');
@@ -1369,6 +1376,7 @@ const TV = (name, vps, fn) => vps.forEach((vp, i) => T(name + '-' + vp.width + '
     ok((await tA()).phase === 'call', 'tvcall: a short press does not hang up');
     await A.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await A.mouse.down(); await sleep(1200); await A.mouse.up();
     ok(await until(async () => (await tA()).phase === 'end' && (await tB()).phase === 'end', 5000), 'tvcall: hold 📴 -> both end');
+    ok([await tA(), await tB()].every(t => !t.aproc && t.duck === 1 && t.lvl === 0), 'tvcall: mic processing is gone after the call');
     ok((await A.locator('#tv-endmsg').textContent()).includes('おしまい') && await A.locator('#tv-again').isVisible(), 'tvcall: でんわ おしまい + もういちど');
     await A.click('#tv-again');
     ok((await tA()).phase === 'start' && !(await tA()).code, 'tvcall: もういちど -> start');
