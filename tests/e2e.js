@@ -1332,6 +1332,14 @@ const TV = (name, vps, fn) => vps.forEach((vp, i) => T(name + '-' + vp.width + '
     ok((await tA()).dc === 'open' && (await tB()).dc === 'open' && (await tA()).conn === 'connected', 'tvcall: data channel open, connected');
     ok(await A.locator('#tv-hang').isVisible() && await A.locator('#tv-self').isVisible() && await B.locator('#tv-remote').isVisible(), 'tvcall: remote full screen, self view, 📴');
     await A.screenshot({ path: SP + '/tvcall-call.png' });
+    // マイク おん・おふ（0.6 びょう ながおし）: おくる こえを とめて あいてに 🔇
+    const mb = await A.locator('#tv-mic').boundingBox();
+    const holdMic = async ms => { await A.mouse.move(mb.x + mb.width / 2, mb.y + mb.height / 2); await A.mouse.down(); await sleep(ms); await A.mouse.up(); };
+    ok(mb.width >= 80 && mb.height >= 80 && (await tA()).mic === true && (await tA()).micEnabled === true, 'tvcall: 🎤 button, mic on at the start ' + JSON.stringify(mb));
+    await holdMic(200);
+    ok((await tA()).mic === true, 'tvcall: a short press keeps the mic on');
+    await holdMic(800);
+    ok(await until(async () => (await tB()).rmic === false, 4000) && (await tA()).mic === false && (await tA()).micEnabled === false && await B.locator('#tv-rmic').isVisible(), 'tvcall: hold -> mic off, B shows 🔇 ' + JSON.stringify([await tA(), await tB()]));
     // へんしん: でんわの カメラを かりて へんしんの えを あいてに おくる（ふたつめの カメラは ひらかない）
     ok(await A.locator('#tv-hen').isVisible() && (await A.locator('#tv-hen').boundingBox()).width >= 80 && (await tA()).src === 'camera', 'tvcall: ✨ へんしん button, call sends the camera');
     await A.click('#tv-hen');
@@ -1360,6 +1368,9 @@ const TV = (name, vps, fn) => vps.forEach((vp, i) => T(name + '-' + vp.width + '
     ok(await A.evaluate(() => { const a = document.querySelector('#tv-audio'); return !!a.srcObject && !a.paused; }), 'tvcall: A keeps playing the remote audio from #tv-audio');
     await A.click('#tv-pill');
     ok(await until(async () => { const t = await tA(); return t.phase === 'call' && !t.bg && t.remoteW > 0; }, 5000) && !(await A.locator('#tv-pill').isVisible()) && await A.locator('#tv-hang').isVisible(), 'tvcall: the pill returns to the call ' + JSON.stringify(await tA()));
+    ok((await tA()).mic === false && (await tA()).micEnabled === false && (await A.locator('#tv-mic').textContent()).includes('マイク おふ'), 'tvcall: mic stays off after へんしん and home');
+    await holdMic(800);
+    ok(await until(async () => (await tB()).rmic === true, 4000) && (await tA()).mic === true && (await tA()).micEnabled === true && !(await B.locator('#tv-rmic').isVisible()), 'tvcall: hold again -> mic on, 🔇 gone');
     const b0 = (await tB()).pops;
     await A.mouse.click(150, 300);
     ok(await until(async () => (await tB()).pops > b0 && (await tA()).pops >= 1, 4000) && await B.locator('#tv-pops span').count() >= 1, 'tvcall: a tap pops on both screens');
