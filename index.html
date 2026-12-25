@@ -2516,6 +2516,9 @@
   /* ---------- おと ---------- */
   var ac = null, muted = false, voiceOff = false, setOpen = false;
   function quiet() { return muted || setOpen; }   /* おとなし／せってい を ひらいている あいだは ゲームの おとを ならさない */
+  /* テレビでんわの つうわちゅうは よみあげない: iPhone では speechSynthesis が オーディオセッションを きりかえて
+     でんわの カメラ・マイクが とまる（へんしんで えらぶと まっくらに なり、こえも とどかなく なった） */
+  function tvTalking() { try { return !!tv.local || tvLive(); } catch (e) { return false; } }
   function audio() {
     if (!ac) {
       try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; }
@@ -2584,7 +2587,7 @@
   /* 画面に出す文字では「！」をはぶく（読み上げは そのまま） */
   function vis(s) { return String(s).replace(/！/g, ''); }
   function say(text, rate, onend) {
-    if (quiet() || voiceOff || !('speechSynthesis' in window)) return false;
+    if (quiet() || voiceOff || tvTalking() || !('speechSynthesis' in window)) return false;
     try {
       window.speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(text);
@@ -4670,7 +4673,7 @@
   }
   /* en: 英語の文字列 / ja: 英語の声が ない ときの カタカナ */
   function sayEn(en, ja, pitch, rate) {
-    if (quiet() || voiceOff || !('speechSynthesis' in window)) return;
+    if (quiet() || voiceOff || tvTalking() || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
       var fall = noEnglish(), u = new SpeechSynthesisUtterance(fall ? ja : en);
@@ -5088,7 +5091,7 @@
   function ckStopAnim() { if (ckRaf) { cancelAnimationFrame(ckRaf); ckRaf = 0; } }
   function ckStopChime() { ckChimeIds.forEach(cancel); ckChimeIds = []; }
   function ckSayNight(hr) {
-    if (quiet() || voiceOff || !('speechSynthesis' in window)) return;
+    if (quiet() || voiceOff || tvTalking() || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
       var u1 = new SpeechSynthesisUtterance(hr + '！'), u2 = new SpeechSynthesisUtterance('みんな ねんね してるよ');

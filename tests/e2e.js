@@ -1352,6 +1352,8 @@ const TV = (name, vps, fn) => vps.forEach((vp, i) => T(name + '-' + vp.width + '
     const vf = () => B.evaluate(() => { const q = document.querySelector('#tv-remote').getVideoPlaybackQuality(); return q.totalVideoFrames; });
     const f0 = await vf(); await sleep(1200);
     ok((await tB()).phase === 'call' && (await tB()).remoteW > 0 && await vf() > f0, 'tvcall: B keeps receiving frames from the henshin picture ' + f0 + ' -> ' + await vf());
+    await clearSays(A); const it0 = (await hA()).item; await A.click('#hs-rand');
+    ok(await until(async () => (await hA()).item !== it0, 3000) && (await says(A)).length === 0 && (await tA()).src === 'henshin', 'tvcall: changing the henshin item in a call does not speak (iOS: speech stops the call camera/mic) ' + JSON.stringify(await says(A)));
     await A.evaluate(() => window.__hs._lm(2));
     await A.click('#hs-pip');
     ok(await until(async () => { const t = await tA(); return t.phase === 'call' && !t.bg && t.src === 'camera'; }, 5000) && await A.locator('#tv-hang').isVisible(), 'tvcall: tapping the pip returns to the call with the camera ' + JSON.stringify(await tA()));
