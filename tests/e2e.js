@@ -132,6 +132,17 @@ const padInit = on => `(function(){
   window.__padSet = function (v) { window.__padOn = !!v; window.dispatchEvent(new Event(v ? 'gamepadconnected' : 'gamepaddisconnected')); };
   window.__padBtn = function (i, v) { window.__pad.buttons[i] = { pressed: !!v, value: v ? 1 : 0 }; };
 })();`;
+// にせの 2 カメラ: facingMode ごとに べつの canvas ストリーム
+const twoCams = `navigator.mediaDevices.getUserMedia = function (c) {
+  const fm = c.video.facingMode, face = fm === 'user' ? 'user' : 'environment', cv = document.createElement('canvas');
+  cv.width = 480; cv.height = 640;
+  const x = cv.getContext('2d');
+  const draw = () => { x.fillStyle = face === 'user' ? '#FFC9D8' : '#BDE8B0'; x.fillRect(0, 0, 480, 640); x.font = '200px sans-serif'; x.textAlign = 'center'; x.fillText(face === 'user' ? '🙂' : '🌳', 240, 390); };
+  draw(); setInterval(draw, 100);
+  const s = cv.captureStream(10), t = s.getVideoTracks()[0];
+  t.getSettings = () => ({ deviceId: face, facingMode: face });
+  return Promise.resolve(s);
+};`;
 const says = p => p.evaluate(() => window.__says.slice());
 const clearSays = p => p.evaluate(() => { window.__says.length = 0; });
 
@@ -1390,6 +1401,50 @@ const TV = (name, vps, fn) => vps.forEach((vp, i) => T(name + '-' + vp.width + '
     await fin(A, 'tvcall A'); await fin(B, 'tvcall B');
   });
 
+  T('tvcall-single', async br => {   // テレビでんわ シングル: まえと うしろ（dual / 1 つずつ）・🔄・ぽん・🏠 で カメラが とまる
+    const p = await newPage(br, VP);
+    const t = () => p.evaluate(() => window.__tv._t());
+    const playing = sel => p.evaluate(s => document.querySelector(s).videoWidth > 0, sel);
+    await openGame(p, 'tvcall');
+    ok((await t()).mode === 'online' && await p.locator('#tv-call').isVisible(), 'tvcall-single: オンライン is the default');
+    await p.click('#tv-m-single');
+    const sw = await p.locator('#tv-m-single').boundingBox();
+    ok((await t()).mode === 'single' && sw.height >= 80 && sw.width >= 80 && await p.locator('#tv-start1').isVisible() && !(await p.locator('#tv-call').isVisible()), 'tvcall-single: switch -> はじめる only');
+    await p.screenshot({ path: SP + '/tvcall-single-start.png' });
+    await p.click('#tv-start1');
+    ok(await until(async () => { const s = await t(); return s.phase === 'single' && (s.view === 'dual' || (s.view === 'swap' && !!s.live)) && await playing('#tv-v1') && (s.view !== 'dual' || await playing('#tv-v2')); }, 8000), 'tvcall-single: camera(s) playing ' + JSON.stringify(await t()));
+    await p.click('#homebtn');
+    ok((await t()).tracks === 0, 'tvcall-single: home stops the cameras');
+    await openGame(p, 'tvcall');
+    ok((await t()).mode === 'single' && (await t()).phase === 'start', 'tvcall-single: シングル is remembered');
+    await p.evaluate(() => window.__tv._forceSwap(true));
+    await p.click('#tv-start1');
+    ok(await until(async () => { const s = await t(); return s.view === 'swap' && s.live === 'environment' && await playing('#tv-v1'); }, 8000) && (await t()).thumb === false && (await t()).tracks === 1, 'tvcall-single: swap view starts with うしろ ' + JSON.stringify(await t()));
+    const b = await p.locator('#tv-swap').boundingBox(), tb = await p.locator('#tv-thumb').boundingBox();
+    ok(b.width >= 80 && b.height >= 80 && tb.width >= 80 && tb.height >= 80, 'tvcall-single: 🔄 and thumbnail are big ' + JSON.stringify([b, tb]));
+    await p.click('#tv-swap');
+    ok(await until(async () => { const s = await t(); return s.live === 'user' && s.thumb === true && await playing('#tv-v1'); }, 8000) && (await t()).tracks === 1, 'tvcall-single: 🔄 -> まえ, thumbnail keeps the last frame ' + JSON.stringify(await t()));
+    await p.screenshot({ path: SP + '/tvcall-single-swap.png' });
+    await p.click('#tv-thumb');
+    ok(await until(async () => (await t()).live === 'environment', 8000), 'tvcall-single: tapping the thumbnail swaps back');
+    await p.mouse.click(150, 400);
+    ok((await t()).pops === 1 && await p.locator('#tv-pops span').count() >= 1 && !(await p.evaluate(() => !!document.querySelector('#tv-audio').srcObject)), 'tvcall-single: a tap pops');
+    await p.click('#homebtn');
+    ok((await t()).tracks === 0 && !(await t()).bg && !(await p.locator('#tv-pill').isVisible()), 'tvcall-single: home stops the cameras, no pill ' + JSON.stringify(await t()));
+    await openGame(p, 'tvcall');
+    await p.click('#tv-m-online');
+    ok((await t()).mode === 'online' && await p.locator('#tv-call').isVisible() && await p.locator('#tv-recv').isVisible(), 'tvcall-single: back to オンライン');
+    await fin(p, 'tvcall-single');
+    // 2 つの カメラが どうじに ひらける スマホ（にせ: canvas の ストリーム 2 つ）
+    const d = await newPage(br, VP, { init: twoCams });
+    await openGame(d, 'tvcall'); await d.click('#tv-m-single'); await d.click('#tv-start1');
+    ok(await until(async () => (await d.evaluate(() => window.__tv._t())).view === 'dual' && await d.evaluate(() => [...document.querySelectorAll('#tv-views video')].every(v => v.videoWidth > 0)), 8000) && await d.locator('#tv-v2').isVisible() && !(await d.locator('#tv-swap').isVisible()), 'tvcall-single: two cameras -> dual view ' + JSON.stringify(await d.evaluate(() => window.__tv._t())));
+    await d.screenshot({ path: SP + '/tvcall-single-dual.png' });
+    await d.click('#homebtn');
+    ok((await d.evaluate(() => window.__tv._t())).tracks === 0, 'tvcall-single: home stops both cameras');
+    await fin(d, 'tvcall-single dual');
+  });
+
   T('pad-home', async br => {   // コントローラーの つなぎかた: ホームの ボタンぽん・おさんぽ と せっていの コントローラー
     const p = await newPage(br, VP, { deny: true, init: padInit(false) });
     const labs = () => labsOf(p, '.hm-page .tile');
@@ -1609,7 +1664,7 @@ TV('layout', LAYOUT_VPS, async (br, vp) => {
 }
 /* ---------- 実行 ---------- */
 // 重いブロックから先に始める（ブロックを足したら測って足す）
-const WEIGHT = { 'layout-360x740': 55, 'layout-390x844': 55, 'layout-568x320': 55, 'layout-740x360': 55, 'layout-1024x768': 56, stats: 24, horu: 14, karuta: 11, tvcall: 10, settings: 11, home: 10, shop: 10, voice: 9, speech: 9, koro: 8, hami: 8, kao: 8, abc: 7, suna: 7, aiueo: 7, henshin: 6, tsumiki: 6, yubi: 6, back: 6, pinball: 6, mix: 6, kiru: 6, dokoka: 5 };  // 概算秒（おもいものから さきに はじめる。ほかは 4 びょう あつかい）
+const WEIGHT = { 'layout-360x740': 55, 'layout-390x844': 55, 'layout-568x320': 55, 'layout-740x360': 55, 'layout-1024x768': 56, stats: 24, horu: 14, karuta: 11, tvcall: 10, 'tvcall-single': 5, settings: 11, home: 10, shop: 10, voice: 9, speech: 9, koro: 8, hami: 8, kao: 8, abc: 7, suna: 7, aiueo: 7, henshin: 6, tsumiki: 6, yubi: 6, back: 6, pinball: 6, mix: 6, kiru: 6, dokoka: 5 };  // 概算秒（おもいものから さきに はじめる。ほかは 4 びょう あつかい）
 const wt = n => WEIGHT[n] !== undefined ? WEIGHT[n] : 4;
 
 async function runWorker(name) {
