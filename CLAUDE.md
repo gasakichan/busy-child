@@ -53,6 +53,7 @@ E2E はブロックごとに別プロセス・別 browser で独立に走る（`
   つうわちゅうに 🏠 / もどるで ホームへ いっても きらない（`leave()` は `phase==='call'` なら pc・dc・カメラ・マイクを のこし、`tv.bg`）。あいての おとは がめんの そとの `<audio id="tv-audio">` から（`#tv-remote` は muted）。ホームの ひだりうえに まるい ボタン `#tv-pill`（📹、みどりの わが ぴかぴか。⚙️ と おなじ 80px）が でて、タップで `go('tvcall')` → すぐ つうわに もどる。うらで bye・failed・5 びょう disconnected なら ぜんぶ かたづけ（ピルも きえ、つぎは start）。うらで うけた ぽんは むし。`_t().bg`。
   つうわ画面の ✨ へんしん（`#tv-hen`、みぎした）で `go('henshin')`。へんしんは でんわの カメラを かりて、へんしんの えを あいてに おくる（`tvLive()`・`tvCamTrack()`。カメラの トラックは `tv.cam`、`tvSetVideoTrack` の 3 つめ `feed` は カメラを のこす。`_t().src` = `camera`/`henshin`/`none`）。
   ひだりしたの 🎤 `#tv-mic`（0.6 秒 ながおし）で マイク おん・おふ（トラックの `enabled` だけ）。`{k:'mic', on}` で つたえ、あいては えいぞうの ひだりうえに 🔇 `#tv-rmic`。あたらしい でんわは おん。`_t()` の `mic`/`rmic`/`micEnabled`。
+  はじめの がめんの 上で 「📡 オンライン｜📱 シングル」（`S.tvMode`。`#tv=` で ひらいた ときは いつも オンライン）。シングルは 1 だいで 映像だけ（マイクなし。`tv.local`/`tv.pc` を つかわない）、`phase` = `single`。まえ → うしろ の じゅんに ひらき 0.6 びょうご 両方 live なら `dual`（たては 上下・よこは 左右、まえは ミラー）。だめなら（iPhone は 2 つ どうじに もてない）`swap`: 1 つ（うしろから）を 大きく、🔄 か ちいさい まど `#tv-thumb`（きりかえ まえの 1 コマ）で いれかえ。タップは ぽん（じぶんだけ）。🏠 で カメラは すべて とめる。`_t()` の `mode`/`view`/`live`/`thumb`/`tracks`、`_forceSwap(on)`（つぎの はじめるは dual を ためさない）。
 - `assets/face/`（約 13MB）は PRECACHE に入れない。SW が `/assets/face/` を別キャッシュ `ponpon-face-*`（cache-first）に溜める。メッセージ `face`（そろい具合）/ `face-fetch`（ダウンロード）、設定の「オフライン」にボタンあり。名前を上げるときは `FACECACHE` を `ponpon-face-v2` のようにする。
 - カメラ検出（おみせやさん）は `/* camdet:begin */`〜`/* camdet:end */` の純粋関数。単体テストはこの範囲を抜き出して実行する。
 
